@@ -387,3 +387,8 @@ footer{max-width:1440px;margin:0 auto;padding:10px 20px 30px;color:var(--muted);
 
 .drop .pastehint{font-size:14px;color:var(--ink2)}
 .drop .pastehint kbd{font:inherit;font-weight:800;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:1px 7px;background:var(--panel)}
+
+/* 替換文字樣式：紙張底色＋代號文字 */
+.box.on.lbl{border:0;border-radius:1px}
+.box.on.lbl:hover{outline:3px solid var(--orange);outline-offset:1px}
+.box.lbl svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}

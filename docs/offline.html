@@ -399,6 +399,11 @@ footer{max-width:1440px;margin:0 auto;padding:10px 20px 30px;color:var(--muted);
 
 .drop .pastehint{font-size:14px;color:var(--ink2)}
 .drop .pastehint kbd{font:inherit;font-weight:800;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:1px 7px;background:var(--panel)}
+
+/* 替換文字樣式：紙張底色＋代號文字 */
+.box.on.lbl{border:0;border-radius:1px}
+.box.on.lbl:hover{outline:3px solid var(--orange);outline-offset:1px}
+.box.lbl svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
 </style>
 </head>
 <body>
@@ -1419,7 +1424,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   const blobURL = (txt, type) => URL.createObjectURL(new Blob([txt], { type: type || 'text/javascript' }));
 
   // ───────── 狀態 ─────────
-  const S = { doc: null, res: null, over: new Map(), repOver: new Map(), nameMode: 'code', layout: 'word', view: 'orig', mode: null, tab: 'list', sheet: 0, reviewed: false, urls: [] };
+  const S = { doc: null, res: null, over: new Map(), repOver: new Map(), nameMode: 'code', boxStyle: 'black', layout: 'word', view: 'orig', mode: null, tab: 'list', sheet: 0, reviewed: false, urls: [] };
 
   // ───────── 小工具 ─────────
   let toastEl = null, toastT = 0;
@@ -2327,7 +2332,15 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         for (const b of pageBoxes(pg, view)) {
           const sel = S.sel && S.sel.page === k && S.sel.key === b.key;
           const pos = `left:${b.x / pg.pxW * 100}%;top:${b.y / pg.pxH * 100}%;width:${b.w / pg.pxW * 100}%;height:${b.h / pg.pxH * 100}%`;
-          h += `<div class="box ${b.manual ? 'manual ' : ''}${b.on ? 'on' : 'off'}${sel ? ' sel' : ''}" data-key="${b.key}" title="${escH(sel ? '' : b.title + '（點一下選取，可調整大小）')}" style="${pos}">` +
+          let inner = '', extra = '';
+          if (S.boxStyle === 'label' && b.on) {
+            ensureBg(pg);
+            const col = pageBg(pg, b);
+            extra = ` lbl" style="${pos};background:${col.bg};border-color:transparent`;
+            inner = `<svg viewBox="${b.x.toFixed(1)} ${b.y.toFixed(1)} ${b.w.toFixed(1)} ${b.h.toFixed(1)}" preserveAspectRatio="none" aria-hidden="true">` +
+              labelPlan(mctxL(), b, pg).map(it => `<text x="${it.x.toFixed(1)}" y="${it.y.toFixed(1)}" font-size="${it.fs.toFixed(1)}" fill="${col.fg}" dominant-baseline="central" font-weight="600" font-family='${LABEL_FONT}'>${escH(it.text)}</text>`).join('') + '</svg>';
+          }
+          h += `<div class="box ${b.manual ? 'manual ' : ''}${b.on ? 'on' : 'off'}${sel ? ' sel' : ''}${extra ? extra : `" style="${pos}`}" data-key="${b.key}" title="${escH(sel ? '' : b.title + '（點一下選取，可調整大小）')}">` + inner +
             (sel ? '<i class="hd" data-h="nw"></i><i class="hd" data-h="ne"></i><i class="hd" data-h="sw"></i><i class="hd" data-h="se"></i>' : '') + '</div>';
           if (sel) h += `<div class="boxbar" style="left:${b.x / pg.pxW * 100}%;top:${b.y / pg.pxH * 100}%">` +
             `<button type="button" data-act="toggle">${b.on ? '取消遮蓋' : '恢復遮蓋'}</button>` +
@@ -2350,7 +2363,14 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         const c = document.createElement('canvas'); c.width = pg.pxW; c.height = pg.pxH;
         const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0);
         g.fillStyle = '#000';
-        for (const b of pageBoxes(pg, 'orig')) if (b.manual || b.on) g.fillRect(b.x, b.y, b.w, b.h);
+        if (S.boxStyle === 'label') await ensureBg(pg);
+        for (const b of pageBoxes(pg, 'orig')) if (b.manual || b.on) {
+          if (S.boxStyle !== 'label') { g.fillStyle = '#000'; g.fillRect(b.x, b.y, b.w, b.h); continue; }
+          const col = pageBg(pg, b);
+          g.fillStyle = col.bg; g.fillRect(b.x, b.y, b.w, b.h);
+          g.fillStyle = col.fg; g.textAlign = 'left'; g.textBaseline = 'middle';
+          for (const it of labelPlan(g, b, pg)) { g.font = `600 ${it.fs}px ${LABEL_FONT}`; g.fillText(it.text, it.x, it.y); }
+        }
         outs.push({ c, pg });
       }
       progress(false);
@@ -2374,9 +2394,10 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     const out = [];
     const srcs = [[pg.seg, pg.boxes]];
     (pg.altSegs || []).forEach((si, k) => srcs.push([si, pg.alts[k].boxes]));
-    for (const [seg, bxs] of srcs) {
+    for (const [srcK, [seg, bxs]] of srcs.entries()) {
     const spans = (S.res && S.res.spans[seg]) || [];
     const text = S.doc.segments[seg];
+    const resolved = new Map(Deid.resolve(text, spans, () => true).map(x => [x.s, x.rep]));   // 「個案王小美」→「個案A」去重
     for (const r of spans) {
       const en = S.res.entities.get(r.id); if (!en) continue;
       const on = isOn(r.id);
@@ -2386,12 +2407,19 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       for (let i = from; i < r.e; i++) {
         const b = bxs[i]; if (!b) { if (cur) { out.push(cur); cur = null; } continue; }
         if (cur && Math.abs(b.y - cur.y) < Math.max(b.h, cur.h) * 0.6 && b.x >= cur.x - b.h) { const x2 = Math.max(cur.x + cur.w, b.x + b.w), y2 = Math.max(cur.y + cur.h, b.y + b.h); cur.x = Math.min(cur.x, b.x); cur.y = Math.min(cur.y, b.y); cur.w = x2 - cur.x; cur.h = y2 - cur.y; }
-        else { if (cur) out.push(cur); cur = { x: b.x, y: b.y, w: b.w, h: b.h, id: r.id, on, color: en.color, title: `${en.label}：${text.slice(r.s, r.e)} → ${r.rep}` }; }
+        else { if (cur) out.push(cur); cur = { x: b.x, y: b.y, w: b.w, h: b.h, id: r.id, on, color: en.color, label: boxLabel(en, r, text, resolved.get(r.s)), alt: srcK > 0, title: `${en.label}：${text.slice(r.s, r.e)} → ${r.rep}` }; }
       }
       if (cur) out.push(cur);
     }
     }
-    out.forEach(b => { const px = Math.max(2, b.h * (pg.ocr ? 0.4 : 0.18)), py = Math.max(2, b.h * (pg.ocr ? 0.18 : 0.12)); b.x -= px; b.y -= py; b.w += 2 * px; b.h += 2 * py; });
+    out.forEach(b => {
+      b.t = { x: b.x, y: b.y, w: b.w, h: b.h };
+      const px = Math.max(2, b.h * (pg.ocr ? 0.4 : 0.18)), py = Math.max(2, b.h * (pg.ocr ? 0.18 : 0.12));
+      // 辨識框常常偏一點：左右邊界改成停在「字和字之間的空隙」，不會留下半個字，也不會吃到隔壁的字
+      const g = pg.mask && pg.ocr ? gapEdges(b.t, pg.mask) : null;
+      const x0 = g && g.l != null ? g.l : b.x - px, x1 = g && g.r != null ? g.r : b.x + b.w + px;
+      b.x = x0; b.w = x1 - x0; b.y -= py; b.h += 2 * py;
+    });
     // 掃描頁：文字黑框若在表格格子裡，對齊到整格（比較整齊，也不會露出半個字）
     if (pg.mask) {
       pg.snapCache = pg.snapCache || new Map();
@@ -2402,11 +2430,17 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         if (r) Object.assign(b, r);
       }
     }
+    // 第二次辨識的框若和主要辨識的框重疊，就不用了（它的位置通常比較不準，會吃到隔壁的字）
+    {
+      const ovT = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+      const prim = out.filter(b => !b.alt);
+      for (let i = out.length - 1; i >= 0; i--) if (out[i].alt && prim.some(p => ovT(p, out[i]) > Math.min(p.w * p.h, out[i].w * out[i].h) * 0.3)) out.splice(i, 1);
+    }
     (pg.fields || []).forEach(f => { const id = 'field:' + f.lab; out.push({ x: f.x, y: f.y, w: f.w, h: f.h, id, on: isOn(id), color: 'custom', title: `「${f.lab}」欄位的填寫區` }); });
     // 同一位置的黑框（文字、多次辨識、欄位遮蓋）合併成一塊，避免「取消了一個，下面還有一個」
     const area = r => r.w * r.h;
     const ov = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
-    let regs = out.map(b => ({ x: b.x, y: b.y, w: b.w, h: b.h, ids: new Set([b.id]), titles: new Set([b.title]), color: b.color }));
+    let regs = out.map(b => ({ x: b.x, y: b.y, w: b.w, h: b.h, ids: new Set([b.id]), titles: new Set([b.title]), labels: b.label ? [b.label] : [], subs: b.label ? [{ ...b.t, label: b.label, alt: b.alt }] : [], color: b.color }));
     for (let merged = true; merged;) {
       merged = false;
       for (let i = 0; i < regs.length && !merged; i++) for (let j = i + 1; j < regs.length; j++) {
@@ -2414,6 +2448,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         if (ov(A, B) > Math.min(area(A), area(B)) * 0.25) {
           const x = Math.min(A.x, B.x), y = Math.min(A.y, B.y), x2 = Math.max(A.x + A.w, B.x + B.w), y2 = Math.max(A.y + A.h, B.y + B.h);
           Object.assign(A, { x, y, w: x2 - x, h: y2 - y }); B.ids.forEach(v => A.ids.add(v)); B.titles.forEach(v => A.titles.add(v));
+          B.labels.forEach(v => { if (!A.labels.includes(v)) A.labels.push(v); }); A.subs.push(...B.subs);
           if (A.color !== B.color) A.color = 'custom';
           regs.splice(j, 1); merged = true; break;
         }
@@ -2424,14 +2459,89 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       const key = 'r' + [r.x, r.y, r.w, r.h].map(Math.round).join('_');
       const on = key in pg.regionOn ? pg.regionOn[key] : [...r.ids].some(isOn);
       const adj = pg.adjust[key];
-      return Object.assign(r, { key, on, adjusted: !!adj, ids: [...r.ids], title: [...r.titles].join('\n') }, adj || {});
+      return Object.assign(r, { key, on, adjusted: !!adj, ids: [...r.ids], title: [...r.titles].join('\n'), label: r.labels.join(' ') || '【已遮蔽】', subs: cleanSubs(r.subs) }, adj || {});
     });
     out.length = 0; out.push(...regs);
-    (pg.manual || []).forEach((m, mi) => out.push({ x: m.x, y: m.y, w: m.w, h: m.h, manual: true, mi, on: true, key: 'm' + mi, title: '手動加上的黑框', color: 'custom' }));
+    (pg.manual || []).forEach((m, mi) => out.push({ x: m.x, y: m.y, w: m.w, h: m.h, manual: true, mi, on: true, key: 'm' + mi, title: '手動加上的黑框', color: 'custom', label: '【已遮蔽】' }));
     return out;
   }
+  function gapEdges(t, { m, W, H }) {
+    const h = Math.max(6, t.h), y0 = Math.max(0, Math.round(t.y - h * 0.12)), y1 = Math.min(H - 1, Math.round(t.y + t.h + h * 0.12));
+    const empty = x => { if (x < 0 || x >= W) return true; for (let y = y0; y <= y1; y++) if (m[y * W + x]) return false; return true; };
+    // 遮罩只認得黑色字；藍筆手寫等看不到筆畫時，不要靠空隙判斷（回到原本的留白）
+    let ink = 0; for (let x = Math.max(0, Math.round(t.x)); x < Math.min(W, t.x + t.w); x += 2) for (let y = y0; y <= y1; y += 2) ink += m[y * W + x];
+    if (ink < Math.max(6, t.w * t.h / 4 * 0.04)) return null;
+    const need = Math.max(2, Math.round(h * 0.1)), reach = Math.round(h * 0.75);
+    const find = (start, dir) => { let run = 0; for (let k = 0; k <= reach; k++) { const x = start + dir * k; if (empty(x)) { if (++run >= need) return x - dir * Math.floor(need / 2); } else run = 0; } return null; };
+    const l = find(Math.round(t.x + h * 0.15), -1), r = find(Math.round(t.x + t.w - h * 0.15), 1);
+    return { l: l != null ? l - 1 : null, r: r != null ? r + 1 : null };
+  }
+  // 同一處被兩次辨識都抓到：只留主要辨識的那個（第二次辨識常把字認錯，例如 王小美→王小凌）
+  function cleanSubs(subs) {
+    const ovA = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+    const keep = [];
+    for (const s of [...subs].sort((a, b) => (a.alt - b.alt) || (b.w * b.h - a.w * a.h))) {
+      if (keep.some(k => ovA(k, s) > Math.min(k.w * k.h, s.w * s.h) * 0.3 || (k.label === s.label && Math.abs(k.y - s.y) < Math.max(k.h, s.h)))) continue;
+      keep.push(s);
+    }
+    return keep.sort((a, b) => (a.y - b.y) || (a.x - b.x));
+  }
+  // 替換文字要寫在哪裡：每個原本文字的位置各寫一個代號，字高跟原本的字差不多；沒有對應文字（欄位整塊、手動框）就在中間寫【已遮蔽】
+  function labelPlan(g, b, pg) {
+    const lineH = pg.charH || (pg.charH = (() => { const hs = (pg.boxes || []).filter(Boolean).map(x => x.h).sort((a, c) => a - c); return hs.length ? hs[Math.floor(hs.length / 2)] : 24; })());
+    const items = [];
+    const subs = (b.subs && b.subs.length) ? b.subs : [{ x: b.x, y: b.y + (b.h - lineH) / 2, w: b.w, h: lineH, label: b.label, center: true }];
+    for (const s of subs) {
+      let fs = lineH * 0.98;   // 全頁統一字高，看起來像同一份文件
+      g.font = `600 ${fs}px ${LABEL_FONT}`;
+      let tw = g.measureText(s.label).width;
+      const maxW = b.x + b.w - Math.max(b.x, s.x) - 2;
+      if (tw > maxW && maxW > 0) { fs *= maxW / tw; tw = maxW; }
+      let x = s.center ? b.x + (b.w - tw) / 2 : Math.max(b.x + 1, Math.min(s.x, b.x + b.w - tw - 1));
+      const y = Math.min(b.y + b.h - fs * 0.55, Math.max(b.y + fs * 0.55, s.y + s.h / 2));
+      items.push({ text: s.label, x, y, fs });
+    }
+    return items;
+  }
+  // 「替換文字」樣式：框裡要寫的字（地址保留縣市區的部分不在框內，只寫【地址】）
+  function boxLabel(en, r, text, res) {
+    let rep = res != null ? res : (r.rep != null ? r.rep : en.rep);
+    if (r.keepLen) { const kept = text.slice(r.s, r.s + r.keepLen); if (rep.startsWith(kept)) rep = rep.slice(kept.length); }
+    return rep || '【已遮蔽】';
+  }
+  // 底色：取框外一圈的顏色（掃描紙張通常是白或米色），讓替換文字看起來像原本寫上去的
+  function pageBg(pg, b) {
+    const d = pg.bgData; if (!d) return { bg: '#ffffff', fg: '#1a1a1a' };
+    const k = d.k, xs = [], push = (x, y) => { x = Math.round(x * k); y = Math.round(y * k); if (x < 0 || y < 0 || x >= d.w || y >= d.h) return; const i = (y * d.w + x) * 4; xs.push([d.px[i], d.px[i + 1], d.px[i + 2]]); };
+    // 在框「裡面」均勻取樣：大部分是紙張底色，字跟線比較暗 → 取較亮的那幾成
+    const ix = Math.min(4, b.w * 0.1), iy = Math.min(4, b.h * 0.1);
+    for (let a = 0; a <= 12; a++) for (let c = 0; c <= 6; c++) push(b.x + ix + (b.w - 2 * ix) * a / 12, b.y + iy + (b.h - 2 * iy) * c / 6);
+    if (!xs.length) return { bg: '#ffffff', fg: '#1a1a1a' };
+    xs.sort((a, c) => (c[0] + c[1] + c[2]) - (a[0] + a[1] + a[2]));
+    const top = xs.slice(Math.floor(xs.length * 0.1), Math.max(2, Math.ceil(xs.length * 0.45)));
+    const avg = [0, 1, 2].map(j => Math.round(top.reduce((s, p) => s + p[j], 0) / top.length));
+    const lum = 0.299 * avg[0] + 0.587 * avg[1] + 0.114 * avg[2];
+    return { bg: `rgb(${avg.join(',')})`, fg: lum > 110 ? '#1a1a1a' : '#f5f5f5' };
+  }
+  async function ensureBg(pg) {
+    if (pg.bgData || pg.bgBusy) return; pg.bgBusy = true;
+    try {
+      const img = await loadImg(pg.url); const k = Math.min(1, 900 / Math.max(pg.pxW, pg.pxH));
+      const c = document.createElement('canvas'); c.width = Math.round(pg.pxW * k); c.height = Math.round(pg.pxH * k);
+      const g = c.getContext('2d'); g.drawImage(img, 0, 0, c.width, c.height);
+      pg.bgData = { k, w: c.width, h: c.height, px: g.getImageData(0, 0, c.width, c.height).data };
+      if (S.doc && S.doc.pages && S.doc.pages.includes(pg) && S.boxStyle === 'label') renderPreview();
+    } catch (e) { /* 用白底 */ }
+  }
+  const LABEL_FONT = '"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif';
+  function labelFont(g, text, w, h) {
+    let fs = Math.max(8, h * 0.62); g.font = `600 ${fs}px ${LABEL_FONT}`;
+    const tw = g.measureText(text).width; if (tw > w * 0.94) fs = Math.max(6, fs * w * 0.94 / tw);
+    return fs;
+  }
 
-  let mctx = null;
+  let mctx = null, mctxl = null;
+  const mctxL = () => mctxl || (mctxl = document.createElement('canvas').getContext('2d'));
   function charW(ch) {
     if (!mctx) { mctx = document.createElement('canvas').getContext('2d'); mctx.font = '100px "PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif'; }
     return mctx.measureText(ch).width || 50;
@@ -2587,7 +2697,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         : '<span class="tip">👆 <b>點彩色字</b>：取消／恢復遮蔽</span><span class="tip">🖱 <b>選取文字</b>：補上漏掉的</span>';
     const legend = ['name', 'idno', 'phone', 'date', 'address', 'org'].map(c => { const i = Deid.CAT_INFO[c]; return `<span class="lg-chip k-${i.color}">${i.label.replace('／居留證', '')}</span>`; }).join('');
     const lay = S.doc.renderWord ? `<span class="tip lay">預覽：<button type="button" data-lay="word" class="${S.layout === 'word' ? 'on' : ''}">Word 版面</button><button type="button" data-lay="text" class="${S.layout === 'text' ? 'on' : ''}">純文字</button></span>` : '';
-    $('#howto').innerHTML = tips + lay + `<span class="legend">${legend}</span>`;
+    const sty = vis ? `<span class="tip lay">遮蓋方式：<button type="button" data-sty="black" class="${S.boxStyle === 'black' ? 'on' : ''}">黑框</button><button type="button" data-sty="label" class="${S.boxStyle === 'label' ? 'on' : ''}">替換文字</button></span>` : '';
+    $('#howto').innerHTML = tips + sty + lay + `<span class="legend">${legend}</span>`;
   }
   function renderWarns() {
     $('#warns').innerHTML = (S.doc.warns || []).map(w => `<div class="warn ${w.bad ? 'bad' : w.soft ? 'soft' : ''}">${w.bad ? '⚠️ ' : (w.soft ? 'ℹ️ ' : '⚠️ ')}${escH(w.t)}</div>`).join('') +
@@ -2995,7 +3106,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     toast(`已移除「${b.dataset.line.split(/[\s=＝]/)[0]}」`, { undo: () => { appendLine(b.dataset.rm, b.dataset.line); analyze(); } });
   });
   $('#listPane').addEventListener('change', e => { const r = e.target.closest('.ent'); if (r && e.target.type === 'checkbox') toggleEnt(r.dataset.id, e.target.checked); });
-  $('#howto').addEventListener('click', e => { const b = e.target.closest('[data-lay]'); if (!b || S.layout === b.dataset.lay) return; S.layout = b.dataset.lay; renderHowto(); renderPreview(); });
+  $('#howto').addEventListener('click', e => { const s = e.target.closest('[data-sty]'); if (s) { if (S.boxStyle !== s.dataset.sty) { S.boxStyle = s.dataset.sty; renderHowto(); renderPreview(); toast(S.boxStyle === 'label' ? '改成「替換文字」：原本的字蓋掉，寫上個案A、【電話】等代號' : '改回黑框'); } return; } const b = e.target.closest('[data-lay]'); if (!b || S.layout === b.dataset.lay) return; S.layout = b.dataset.lay; renderHowto(); renderPreview(); });
   $('#listPane').addEventListener('click', e => {
     const g = e.target.closest('[data-go]'); if (g) { e.preventDefault(); flashEl(g.dataset.go); return; }
     const nm = e.target.closest('[data-nm]');
@@ -3155,7 +3266,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   $('#btnLock').addEventListener('click', () => { $('#testRes').textContent = ''; $('#dlgLock').showModal(); });
 
   // ───────── 回報問題：開 Google 表單（新分頁），只帶入問題類型、檔案類型、版本與瀏覽器，不帶任何檔案內容 ─────────
-  const APP_VER = '2026-10-26';
+  const APP_VER = '2026-11-02';
   const REPORT = { url: 'https://docs.google.com/forms/d/e/1FAIpQLSdA5RtIganAGsrH-JFk-9jec0J3n2y8Zuma5fVTwqoJzLRsXQ/viewform', type: 'entry.1393603095', file: 'entry.1412111892', tech: 'entry.733166479' };   // 表單預填欄位代號（entry.xxx）
   const R_TYPES = ['漏遮：個資沒被找出來', '誤遮：不是個資卻被遮', '下載的檔案打不開或排版跑掉', '照片／掃描檔辨識不好', '按鈕沒反應、操作卡住', '建議新功能', '其他'];
   const R_FILE = { docx: 'Word', xlsx: 'Excel', csv: 'CSV', pdf: 'PDF', image: '照片／掃描檔', text: '貼上文字', txt: '貼上文字' };
