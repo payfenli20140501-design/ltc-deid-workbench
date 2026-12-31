@@ -21,11 +21,11 @@ class Assets(HTMLParser):
             if a.get("id"):
                 self.ids.add(a["id"])
             src = a.get("src", "")
-            if src:
+            if src and not src.startswith("data:"):
                 (self.external if src.startswith(("http://", "https://", "//")) else self.local).append(src)
         if tag == "link":
             href = a.get("href", "")
-            if href:
+            if href and not href.startswith("data:"):
                 (self.external if href.startswith(("http://", "https://", "//")) else self.local).append(href)
         if tag == "meta" and a.get("http-equiv", "").lower() == "content-security-policy":
             self.csp = True
