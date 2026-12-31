@@ -64,14 +64,13 @@
     }).filter(n => n.name.length >= 2);
     const custom = lines('#sCustom').map(l => { const k = l.search(/[=＝]/); return { word: (k > 0 ? l.slice(0, k) : l).trim(), rep: '【已遮蔽】' }; });
     const ref = $('#sRef').value ? new Date($('#sRef').value + 'T00:00:00') : new Date();
-    return { names, custom, allow: lines('#sAllow'), ageBand: +$('#sAge').value, dateMode: $('#sDate').value, refDate: ref, addrLevel: $('#sAddr').value, ROLES };
+    return { names, custom, allow: [], ageBand: +$('#sAge').value, dateMode: 'relative', refDate: ref, addrLevel: 'none', ROLES };
   }
 
   // ───────── 分析 ─────────
   function isOn(id) {
-    if (S.over.has(id)) return S.over.get(id);
     const e = S.res && S.res.entities.get(id);
-    return !!e && e.conf === 'high';
+    return !!e;
   }
   function analyze() {
     if (!S.doc) return;
@@ -91,9 +90,6 @@
     applyNaming();
     renderAll();
   }
-  // ───────── 人名替換方式（個案報告常用）─────────
-  // 代號：個案A、家屬B（預設，最安全）；王○明：保留姓與最後一字；另外每個人都可以自訂稱呼（例如「A 阿嬤」）
-  const maskName = n => n.length <= 2 ? n[0] + '○' : n[0] + '○'.repeat(n.length - 2) + n[n.length - 1];
   function applyNaming() {
     const changed = new Set();
     for (const en of S.res.entities.values()) {
@@ -1549,6 +1545,8 @@
     else toast('這一項在目前的檢視中看不到');
   }
   function toggleEnt(id, val, quiet) {
+    const en = S.res && S.res.entities.get(id);
+    if (en) { S.over.set(id, true); if (!quiet) toast('2.0 採全數遮蔽原則，不能取消敏感資料遮蔽。'); renderPreview(); renderSide(); return; }
     const was = isOn(id);
     const v = val == null ? !was : val;
     S.over.set(id, v);
@@ -1594,7 +1592,7 @@
     if (S.doc) toast('已改用剛貼上的' + (/^image\//.test(f.type) ? '截圖' : '檔案'));
     openFile(file);
   });
-  $('#fileIn').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) openFile(f); });
+  $('#fileIn').addEventListener('change', e => { const files = [...e.target.files]; e.target.value = ''; if (files.length > 1) { alert('目前版本尚未完成多檔批次處理，請一次選取一個檔案。'); } if (files[0]) openFile(files[0]); });
   const drop = $('#drop');
   ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
   ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
@@ -1709,7 +1707,7 @@
   $('#listPane').addEventListener('click', e => {
     const g = e.target.closest('[data-go]'); if (g) { e.preventDefault(); flashEl(g.dataset.go); return; }
     const ed = e.target.closest('.repedit');
-    if (ed) { e.preventDefault(); openRepEditor(ed.dataset.id, ed.closest('.ent')); }
+    if (ed) { e.preventDefault(); toast('2.0 不允許自訂替代文字，統一使用【已遮蔽】。'); }
   });
   $('#listPane').addEventListener('toggle', e => { const d = e.target.closest('details[data-cat]'); if (!d) return; S.openGrp = S.openGrp || new Set(); d.open ? S.openGrp.add(d.dataset.cat) : S.openGrp.delete(d.dataset.cat); }, true);
   function labelRole(l) { if (/照服員|居服員|個管|督導|社工|護理|醫|治療師|照專/.test(l)) return '人員'; if (/看護|外看|移工|傭/.test(l)) return '看護'; if (/個案|案主|長者|住民|學員/.test(l)) return '個案'; return '家屬'; }
