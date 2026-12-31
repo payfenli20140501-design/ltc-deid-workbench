@@ -1215,7 +1215,7 @@
       doc.warns.push({ t: '黑框版會把每一頁轉成圖片，原本的文字層不會保留（避免黑框底下還能複製出原文）。', soft: true });
       const attachmentNames = pdfAttachments ? Object.keys(pdfAttachments) : [];
       if (attachmentNames.length) doc.warns.push({ t: `原始 PDF 含 ${attachmentNames.length} 個附件；重新產生的黑框 PDF 不會帶入原始附件。請確認附件是否需另行安全處理。` });
-      doc.reviewPageRequired = pages.map((pg, i) => ({ page: i + 1, reason: !pg.text.trim() ? '沒有辨識到文字，請逐頁目視檢查並手動補遮' : pg.ocr && (pg.conf || 0) < 70 ? 'OCR 信心偏低，請逐頁目視檢查並手動補遮' : pg.ocr ? '掃描影像頁，請目視檢查手寫內容、簽名與印章' : '' })).filter(x => x.reason);
+      doc.reviewPageRequired = pages.map((pg, i) => ({ page: i + 1, reason: !pg.text.trim() ? '沒有辨識到文字；檢查簽名、印章、標誌及圖片並手動補遮' : pg.ocr && (pg.conf || 0) < 70 ? 'OCR 信心偏低；檢查手寫內容、簽名、印章及標誌並手動補遮' : pg.ocr ? '掃描影像頁；檢查手寫內容、簽名、印章及標誌並手動補遮' : '檢查頁首頁尾、簽名、印章、機構標誌及圖像中的個資' }));
       if (pdfJavaScript && pdfJavaScript.length) doc.warns.push({ t: '原始 PDF 含文件層級 JavaScript；新輸出只重建頁面影像，不會保留原始 JavaScript。' });
       if (pdfOutline && pdfOutline.length) doc.warns.push({ t: '原始 PDF 含書籤／大綱；重新產生的黑框 PDF 不會保留原始書籤。' });
       if (pdfMetadata && pdfMetadata.info) doc.warns.push({ t: '已檢查原始 PDF 文件中繼資料；黑框輸出由新文件重新產生，不沿用原始作者及標題欄位。' });
@@ -1869,7 +1869,7 @@
 
   function clearAll(silent) {
     S.urls.forEach(u => URL.revokeObjectURL(u)); S.urls = [];
-    S.doc = null; S.res = null; S.over = new Map(); S.repOver = new Map(); S.outName = null; S.outFmt = null; S.reviewed = false; S.log = []; S.downloaded = false;
+    S.doc = null; S.res = null; S.over = new Map(); S.repOver = new Map(); S.outName = null; S.outFmt = null; S.reviewed = false; S.reviewPages.clear(); S.log = []; S.downloaded = false;
     $('#preview').innerHTML = ''; $('#listPane').innerHTML = ''; $('#expPane').innerHTML = ''; $('#warns').innerHTML = ''; $('#sumPane').innerHTML = ''; $('#rules').innerHTML = '';
     if (!silent) {
       ['#sNames', '#sCustom', '#sAllow', '#pasteIn'].forEach(id => { $(id).value = ''; });
