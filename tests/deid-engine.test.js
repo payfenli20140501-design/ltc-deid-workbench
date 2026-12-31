@@ -54,3 +54,20 @@ test('resolve leaves a disabled entity untouched', () => {
   const spans = [{ s: 3, e: 8, rep: '個案A', id: 'legacy-name' }];
   assert.equal(Deid.render(source, spans, () => false), source);
 });
+
+test('organization names across health, education, government and corporate sectors are detected and masked', () => {
+  const fixtures = [
+    '轉介至虛構安心醫院。',
+    '就讀虛構明德大學。',
+    '服務單位為虛構市政府。',
+    '任職於虛構照護股份有限公司。',
+    '由虛構仁愛基金會協助。'
+  ];
+  for (const source of fixtures) {
+    const result = Deid.analyze([source], { refDate: new Date(2026, 11, 28) });
+    const orgSpans = result.spans[0].filter(sp => sp.id.startsWith('org:'));
+    assert.ok(orgSpans.length > 0, 'organization should be detected in: ' + source);
+    assert.equal(Deid.render(source, orgSpans, () => true).includes('虛構'), false);
+    assert.ok(orgSpans.every(sp => sp.rep === '【已遮蔽】'));
+  }
+});
