@@ -526,7 +526,7 @@
       const d1904 = [...wb.getElementsByTagNameNS(S_NS, 'workbookPr')].some(e => /^(1|true)$/.test(e.getAttribute('date1904') || ''));
       const rels = parseXml(await zip.file('xl/_rels/workbook.xml.rels').async('string'));
       const relMap = {}; for (const r of rels.getElementsByTagName('Relationship')) relMap[r.getAttribute('Id')] = r.getAttribute('Target');
-      const sheets = [];
+      const sheets = [], hiddenDimensions = [];
       const hiddenSheets = [...wb.getElementsByTagNameNS(S_NS, 'sheet')].filter(el => el.getAttribute('state') && el.getAttribute('state') !== 'visible').map(el => el.getAttribute('name') || '未命名工作表');
       for (const sEl of wb.getElementsByTagNameNS(S_NS, 'sheet')) {
         const rid = sEl.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
@@ -534,6 +534,9 @@
         const path = tgt.startsWith('/') ? tgt.slice(1) : 'xl/' + tgt.replace(/^\.\//, '');
         if (!zip.file(path)) continue;
         const d = parseXml(await zip.file(path).async('string'));
+        const hiddenRows = [...d.getElementsByTagNameNS(S_NS, 'row')].filter(el => /^(1|true)$/.test(el.getAttribute('hidden') || '')).map(el => el.getAttribute('r') || '?');
+        const hiddenCols = [...d.getElementsByTagNameNS(S_NS, 'col')].filter(el => /^(1|true)$/.test(el.getAttribute('hidden') || '')).map(el => `${el.getAttribute('min') || '?'}-${el.getAttribute('max') || '?'}`);
+        if (hiddenRows.length || hiddenCols.length) hiddenDimensions.push({ sheet: sEl.getAttribute('name') || '未命名工作表', rows: hiddenRows.length, cols: hiddenCols.length });
         const rows = [];
         for (const c of d.getElementsByTagNameNS(S_NS, 'c')) {
           const ref = c.getAttribute('r'); if (!ref) continue;
@@ -570,11 +573,12 @@
       embedWarns(zip, warns);
       if (Object.keys(zip.files).some(p => /^xl\/pivotCache\//.test(p))) warns.push({ bad: true, t: '這個檔案含「樞紐分析」快取，裡面可能保有原始資料的副本。建議在 Excel 先刪除樞紐分析表，或輸出成 CSV。' });
       if (hiddenSheets.length) warns.push({ bad: true, t: `活頁簿含 ${hiddenSheets.length} 張隱藏工作表（${hiddenSheets.join('、')}），可能含未顯示的個資。為避免漏遮，請先在 Excel 取消隱藏並逐張檢查後重新上傳。` });
+      if (hiddenDimensions.length) warns.push({ bad: true, t: `活頁簿含隱藏列或欄：${hiddenDimensions.map(x => `${x.sheet}（隱藏列 ${x.rows}、隱藏欄 ${x.cols}）`).join('；')}。請先取消隱藏並檢查內容，再重新上傳。` });
       if (Object.keys(zip.files).some(p => /^xl\/externalLinks\//.test(p))) warns.push({ t: '檔案有連結到其他活頁簿，連結的暫存值可能含個資，建議先「中斷連結」。' });
       const media = Object.keys(zip.files).filter(p => /^xl\/media\//.test(p)).length;
       if (media) warns.push({ t: `檔案內有 ${media} 張圖片，輸出時一律換成灰色方塊。` });
       const doc = {
-        kind: 'xlsx', kindLabel: 'Excel', name: file.name, segments, sheets, d1904, warns, securityBlockers: hiddenSheets.length ? [`隱藏工作表：${hiddenSheets.join('、')}`] : [],
+        kind: 'xlsx', kindLabel: 'Excel', name: file.name, segments, sheets, d1904, warns, securityBlockers: [...(hiddenSheets.length ? [`隱藏工作表：${hiddenSheets.join('、')}`] : []), ...hiddenDimensions.map(x => `隱藏列／欄：${x.sheet}`)],
         outputs: [{ v: 'xlsx', label: 'Excel（保留格式）' }, { v: 'csv', label: 'CSV（目前工作表）' }],
         async export(fmt) {
           if (fmt === 'csv') return csvExport(doc, doc.sheets[S.sheet] || doc.sheets[0]);
