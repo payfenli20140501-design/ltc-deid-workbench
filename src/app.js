@@ -1509,8 +1509,9 @@
         <label class="f">檔名（已去除個資）<input type="text" id="outName" value="${escH(S.outName || safeName())}"></label>
       </div>
       <div class="check">
+         <div class="ci todo"><span class="ico">!</span><span>重要：請逐頁目視檢查手寫簽名、簽名章、印章、校徽、院徽、頁首頁尾及圖片中的個資；OCR 無法保證辨識完整。</span></div>
         <div class="ci ${pend ? 'todo' : 'ok'}" id="ciPend"><span class="ico">${pend ? '!' : '✓'}</span><span>${pend ? `還有 <b>${pend}</b> 項待判斷（上方黃色卡片）` : '待判斷的項目都處理好了'}</span></div>
-        <label class="ci" id="ciRev"><input type="checkbox" id="ckRev" ${S.reviewed ? 'checked' : ''}><span>我已從頭到尾看過左邊的標記，了解自動偵測可能有遺漏</span></label>
+        <label class="ci" id="ciRev"><input type="checkbox" id="ckRev" ${S.reviewed ? 'checked' : ''}><span>我已逐頁檢查文件及圖片，包含簽名、印章、標誌與頁首頁尾，並了解自動偵測可能有遺漏</span></label>
       </div>
       <div class="dlmsg" id="dlMsg"></div>
       <div class="row"><button class="btn ${ready ? 'primary' : 'waiting'} lg" id="btnDl" type="button" style="flex:2">⬇ 下載</button>${canCopy ? `<button class="btn" id="btnCopy" type="button">複製文字</button>` : ''}${canCopyImg ? `<button class="btn" id="btnCopyImg" type="button">複製圖片</button>` : ''}</div>
