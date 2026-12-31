@@ -181,7 +181,7 @@
     }
   }
   function startDoc(doc) {
-    S.doc = doc; S.sel = null; S.over = new Map(); S.view = 'orig'; S.sheet = 0; S.log = []; S.downloaded = false; S.reviewed = false; S.openGrp = null;
+    S.doc = doc; S.sel = null; S.over = new Map(); S.view = 'orig'; S.sheet = 0; S.log = []; S.downloaded = false; S.reviewed = false; S.reviewPages.clear(); S.openGrp = null;
     S.mode = doc.modes ? doc.modes[0].v : null;
     $('#start').classList.add('hidden'); $('#work').classList.remove('hidden');
     $('#kindChip').textContent = doc.kindLabel;
