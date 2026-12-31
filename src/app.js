@@ -527,6 +527,7 @@
       const rels = parseXml(await zip.file('xl/_rels/workbook.xml.rels').async('string'));
       const relMap = {}; for (const r of rels.getElementsByTagName('Relationship')) relMap[r.getAttribute('Id')] = r.getAttribute('Target');
       const sheets = [];
+      const hiddenSheets = [...wb.getElementsByTagNameNS(S_NS, 'sheet')].filter(el => el.getAttribute('state') && el.getAttribute('state') !== 'visible').map(el => el.getAttribute('name') || '未命名工作表');
       for (const sEl of wb.getElementsByTagNameNS(S_NS, 'sheet')) {
         const rid = sEl.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
         let tgt = relMap[rid]; if (!tgt) continue;
@@ -568,11 +569,12 @@
       if (Object.keys(charts.docs).length) warns.push({ t: `檔案含 ${Object.keys(charts.docs).length} 個圖表，圖表裡暫存的文字（類別、標題）也會一起處理。` });
       embedWarns(zip, warns);
       if (Object.keys(zip.files).some(p => /^xl\/pivotCache\//.test(p))) warns.push({ bad: true, t: '這個檔案含「樞紐分析」快取，裡面可能保有原始資料的副本。建議在 Excel 先刪除樞紐分析表，或輸出成 CSV。' });
+      if (hiddenSheets.length) warns.push({ bad: true, t: `活頁簿含 ${hiddenSheets.length} 張隱藏工作表（${hiddenSheets.join('、')}），可能含未顯示的個資。為避免漏遮，請先在 Excel 取消隱藏並逐張檢查後重新上傳。` });
       if (Object.keys(zip.files).some(p => /^xl\/externalLinks\//.test(p))) warns.push({ t: '檔案有連結到其他活頁簿，連結的暫存值可能含個資，建議先「中斷連結」。' });
       const media = Object.keys(zip.files).filter(p => /^xl\/media\//.test(p)).length;
       if (media) warns.push({ t: `檔案內有 ${media} 張圖片，輸出時一律換成灰色方塊。` });
       const doc = {
-        kind: 'xlsx', kindLabel: 'Excel', name: file.name, segments, sheets, d1904, warns,
+        kind: 'xlsx', kindLabel: 'Excel', name: file.name, segments, sheets, d1904, warns, securityBlockers: hiddenSheets.length ? [`隱藏工作表：${hiddenSheets.join('、')}`] : [],
         outputs: [{ v: 'xlsx', label: 'Excel（保留格式）' }, { v: 'csv', label: 'CSV（目前工作表）' }],
         async export(fmt) {
           if (fmt === 'csv') return csvExport(doc, doc.sheets[S.sheet] || doc.sheets[0]);
@@ -1521,6 +1523,10 @@
   function gate() {
     const pend = pendingList();
     const msg = $('#dlMsg');
+    if (S.doc && S.doc.securityBlockers && S.doc.securityBlockers.length) {
+      msg.textContent = '目前檔案含未完成安全檢查的隱藏內容，請先在原始檔取消隱藏並檢查，再重新上傳。';
+      return false;
+    }
     if (pend.length) {
       msg.textContent = `還有 ${pend.length} 項需要你判斷，請先回答上方的黃色卡片。`;
       const c = $('#sumPane .qcard');
