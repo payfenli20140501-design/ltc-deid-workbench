@@ -145,3 +145,30 @@ test('ordinary place names without organization suffix are not classified as org
     assert.equal(orgSpans.length, 0, 'ordinary place should not become an organization: ' + source);
   }
 });
+
+test('organization variants in separate segments are independently masked', () => {
+  const segments = [
+    '虛構安心醫院',
+    '安心醫院',
+    'Evergreen Hospital',
+    'Evergreen Hosp.'
+  ];
+  const result = Deid.analyze(segments, { refDate: new Date(2026, 11, 28) });
+  for (let i = 0; i < segments.length; i++) {
+    const orgSpans = result.spans[i].filter(sp => sp.id.startsWith('org:'));
+    if (i === 3) continue; // abbreviated suffix without a supported organization suffix must not be assumed
+    assert.ok(orgSpans.length > 0, 'supported organization variant should be detected: ' + segments[i]);
+    assert.ok(orgSpans.every(sp => sp.rep === '【已遮蔽】'));
+  }
+});
+
+test('organization spans stay within their original segment boundaries', () => {
+  const segments = ['轉介至虛構安心醫院', '下一欄：服務日期'];
+  const result = Deid.analyze(segments, { refDate: new Date(2026, 11, 28) });
+  for (let i = 0; i < result.spans.length; i++) {
+    for (const span of result.spans[i]) {
+      assert.ok(span.s >= 0 && span.e <= segments[i].length);
+      assert.equal(segments[i].slice(span.s, span.e).includes('下一欄'), false);
+    }
+  }
+});
