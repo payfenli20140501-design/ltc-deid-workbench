@@ -1,4 +1,4 @@
-/* 長照資料去識別化 — 介面與檔案處理（全部在瀏覽器內） */
+/* 個資去識別化工作台 2.0 — 介面與檔案處理（全部在瀏覽器內） */
 (function () {
   'use strict';
   const $ = s => document.querySelector(s);
@@ -26,7 +26,7 @@
   const blobURL = (txt, type) => URL.createObjectURL(new Blob([txt], { type: type || 'text/javascript' }));
 
   // ───────── 狀態 ─────────
-  const S = { doc: null, res: null, over: new Map(), repOver: new Map(), nameMode: 'code', boxStyle: 'black', layout: 'word', view: 'orig', mode: null, tab: 'list', sheet: 0, reviewed: false, urls: [] };
+  const S = { doc: null, res: null, over: new Map(), repOver: new Map(), nameMode: 'mask', boxStyle: 'black', layout: 'word', view: 'orig', mode: null, tab: 'list', sheet: 0, reviewed: false, urls: [] };
 
   // ───────── 小工具 ─────────
   let toastEl = null, toastT = 0;
@@ -62,7 +62,7 @@
       const m = /^(.+?)[\s=＝,，、]+(個案|家屬|看護|人員|關係人)$/.exec(l);
       return m ? { name: m[1].trim(), role: m[2] } : { name: l, role: null };
     }).filter(n => n.name.length >= 2);
-    const custom = lines('#sCustom').map(l => { const k = l.search(/[=＝]/); return k > 0 ? { word: l.slice(0, k).trim(), rep: l.slice(k + 1).trim() || '【已遮蔽】' } : { word: l, rep: '【已遮蔽】' }; });
+    const custom = lines('#sCustom').map(l => { const k = l.search(/[=＝]/); return { word: (k > 0 ? l.slice(0, k) : l).trim(), rep: '【已遮蔽】' }; });
     const ref = $('#sRef').value ? new Date($('#sRef').value + 'T00:00:00') : new Date();
     return { names, custom, allow: lines('#sAllow'), ageBand: +$('#sAge').value, dateMode: $('#sDate').value, refDate: ref, addrLevel: $('#sAddr').value, ROLES };
   }
@@ -98,11 +98,8 @@
     const changed = new Set();
     for (const en of S.res.entities.values()) {
       if (en.cat === 'field') continue;
-      let rep = null;
-      if (S.repOver.has(en.id)) rep = S.repOver.get(en.id);
-      else if (en.cat === 'name' && S.nameMode === 'mask' && /^name:/.test(en.id) && /^[\u3400-\u9fff]{2,4}$/.test(en.original)) rep = maskName(en.original);
-      if (rep == null) continue;
-      en.defaultRep = en.defaultRep || en.rep; en.rep = rep; changed.add(en.id);
+      const rep = '【已遮蔽】';
+      en.defaultRep = rep; en.rep = rep; changed.add(en.id);
     }
     if (changed.size) for (const list of S.res.spans) for (const sp of list) if (changed.has(sp.id)) sp.rep = S.res.entities.get(sp.id).rep;
   }
@@ -110,7 +107,7 @@
   function setRepLive(id, v) {
     const en = S.res.entities.get(id); if (!en) return;
     en.defaultRep = en.defaultRep || en.rep;
-    const rep = v || (S.repOver.has(id) ? S.repOver.get(id) : en.defaultRep);
+    const rep = '【已遮蔽】';
     en.rep = rep;
     for (const list of S.res.spans) for (const sp of list) if (sp.id === id) sp.rep = rep;
   }
@@ -1475,7 +1472,7 @@
     if (!ents.length) { $('#listPane').innerHTML = '<div class="lhead"><h3>已找到的個資</h3></div><p class="note">目前沒有。</p>'; return; }
     const openSet = S.openGrp || (S.openGrp = new Set(['name']));
     let h = `<div class="lhead"><h3>已找到的個資</h3><span class="n note" style="margin:0">取消勾選＝不遮蔽</span></div>`;
-    if (ents.some(e => e.cat === 'name')) h += `<div class="naming"><div class="nm-h">人名替換成</div><div class="seg" id="nameSeg" role="group" aria-label="人名替換方式"><button type="button" data-nm="code" class="${S.nameMode === 'code' ? 'on' : ''}">代號：個案A、家屬B</button><button type="button" data-nm="mask" class="${S.nameMode === 'mask' ? 'on' : ''}">部分遮蔽：王○明</button></div><p class="note">${S.nameMode === 'mask' ? '⚠️ 保留姓氏和最後一字，熟人比較容易認出來；對外發表建議用代號。' : '個案報告、共學討論建議用代號。'}點人名右邊的 <b>✎</b> 可以改成你要的稱呼，例如「A 阿嬤」。</p></div>`;
+    if (ents.some(e => e.cat === 'name')) h += `<div class="naming"><div class="nm-h">姓名遮蔽原則</div><p class="note">所有姓名及稱謂統一替換為【已遮蔽】，不產生個案代號，也不保留姓氏或姓名片段。</p></div>`;
     for (const cat of CAT_ORDER) {
       const list = ents.filter(e => e.cat === cat);
       if (!list.length) continue;
@@ -1484,7 +1481,7 @@
       h += `<details class="grp k-${info.color}" data-cat="${cat}" ${openSet.has(cat) ? 'open' : ''}><summary><span class="dot"></span>${info.label}<span class="cnt">${onN}／${list.length}</span></summary>` +
         list.map(e => {
           const o = isOn(e.id);
-          const ed = e.cat !== 'field';
+          const ed = false;
           const custom = S.repOver.has(e.id);
           return `<label class="ent ${o ? '' : 'off'}" data-id="${escH(e.id)}"><input type="checkbox" ${o ? 'checked' : ''}><span class="o">${escH(e.original)}<span class="arrow">→</span><span class="rep${custom ? ' custom' : ''}">${escH(e.rep || '（清空）')}</span> <span class="n">${e.count} 處</span></span>${ed ? `<button type="button" class="repedit" data-id="${escH(e.id)}" title="改成你要的替換文字" aria-label="修改「${escH(e.original)}」的替換文字">✎ 改</button>` : ''}<button type="button" class="go" data-go="${escH(e.id)}">看位置</button></label>`;
         }).join('') + '</details>';
@@ -1568,14 +1565,14 @@
   function codeOf(name) { const e = S.res && S.res.entities.get('name:' + name); return e ? e.rep : ''; }
   function addName(name, role, rep) {
     appendLine('#sNames', name + (role ? ' ' + role : ''));
-    if (rep) S.repOver.set('name:' + name, rep);
+    S.repOver.delete('name:' + name);
     analyze();
     const c = codeOf(name);
     toast(`已加入「${name}」${c ? `→ ${c}` : ''}，全文同樣的字都會替換`, { undo: () => { removeLine('#sNames', name + (role ? ' ' + role : '')); analyze(); } });
     return c;
   }
   function addCustom(word, rep) {
-    const line = rep ? `${word}=${rep}` : word;
+    const line = word;
     appendLine('#sCustom', line); analyze();
     toast(`已加入「${word}」${rep ? `→「${rep}」` : ''}，全文同樣的字都會${rep ? '替換' : '遮蔽'}`, { undo: () => { removeLine('#sCustom', line); analyze(); } });
   }
@@ -1711,8 +1708,6 @@
   $('#howto').addEventListener('click', e => { const s = e.target.closest('[data-sty]'); if (s) { if (S.boxStyle !== s.dataset.sty) { S.boxStyle = s.dataset.sty; renderHowto(); renderPreview(); toast(S.boxStyle === 'label' ? '改成「替換文字」：原本的字蓋掉，寫上個案A、【電話】等代號' : '改回黑框'); } return; } const b = e.target.closest('[data-lay]'); if (!b || S.layout === b.dataset.lay) return; S.layout = b.dataset.lay; renderHowto(); renderPreview(); });
   $('#listPane').addEventListener('click', e => {
     const g = e.target.closest('[data-go]'); if (g) { e.preventDefault(); flashEl(g.dataset.go); return; }
-    const nm = e.target.closest('[data-nm]');
-    if (nm) { if (S.nameMode !== nm.dataset.nm) { S.nameMode = nm.dataset.nm; analyze(); toast(S.nameMode === 'mask' ? '人名改成「王○明」的形式' : '人名改回代號：個案A、家屬B'); } return; }
     const ed = e.target.closest('.repedit');
     if (ed) { e.preventDefault(); openRepEditor(ed.dataset.id, ed.closest('.ent')); }
   });
