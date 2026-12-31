@@ -37,3 +37,20 @@ test('age band helper returns a band for a valid birth date and reference date',
   const reference = new Date(Date.UTC(2026, 11, 28));
   assert.equal(Deid.ageBand(birth, reference, 5), '【65–69歲】');
 });
+
+test('resolve overrides legacy aliases, date bands, and custom replacement text', () => {
+  const source = '姓名：虛構測試者；日期：2026/12/28';
+  const spans = [
+    { s: 3, e: 8, rep: '個案A', id: 'legacy-name' },
+    { s: 14, e: 24, rep: '2026年12月', id: 'legacy-date' }
+  ];
+  const resolved = Deid.resolve(source, spans, () => true);
+  assert.deepEqual(resolved.map(x => x.rep), ['【已遮蔽】', '【已遮蔽】']);
+  assert.equal(Deid.render(source, spans, () => true), '姓名：【已遮蔽】；日期：【已遮蔽】');
+});
+
+test('resolve leaves a disabled entity untouched', () => {
+  const source = '姓名：虛構測試者';
+  const spans = [{ s: 3, e: 8, rep: '個案A', id: 'legacy-name' }];
+  assert.equal(Deid.render(source, spans, () => false), source);
+});
