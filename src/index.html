@@ -7,8 +7,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data:; connect-src data:; media-src 'none'; object-src 'none'; frame-src 'none'; child-src blob:; manifest-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
-<title>長照資料去識別化</title>
-<meta name="description" content="給長照人員的個案資料去識別化工具：Word、Excel、PDF、掃描檔都在自己的瀏覽器裡處理，資料不上傳。">
+<title>個資去識別化工作台 2.0</title>
+<meta name="description" content="給使用者的個案資料去識別化工具：Word、Excel、PDF、掃描檔都在自己的瀏覽器裡處理，資料不上傳。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23028090'/%3E%3Cpath d='M16 6l8 3v6c0 5-3.4 9-8 11-4.6-2-8-6-8-11V9z' fill='none' stroke='white' stroke-width='2.4' stroke-linejoin='round'/%3E%3Cpath d='M12 16l3 3 5-6' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <style>/*CSS*/</style>
 </head>
@@ -17,7 +17,7 @@
   <div class="top-in">
     <div class="brand">
       <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l7.5 3v5.5c0 4.7-3.2 8.5-7.5 10.5-4.3-2-7.5-5.8-7.5-10.5V5.5z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></div>
-      <h1>長照資料去識別化<span class="bar">｜</span><span class="sub">個資保護工作台</span></h1>
+      <h1>個資去識別化工作台 2.0<span class="bar">｜</span><span class="sub">個資保護工作台</span></h1>
     </div>
     <ol class="steps" id="steps" aria-label="步驟">
       <li data-s="1"><i>1</i><span>上傳</span></li>
@@ -46,7 +46,7 @@
         <span class="pastehint">或直接按 <kbd id="kbdPaste">⌘V</kbd> 貼上截圖</span>
         <span class="btn primary lg">選擇檔案</span>
         <span class="fmt"><span class="chip">Word</span><span class="chip">Excel</span><span class="chip">CSV</span><span class="chip">PDF</span><span class="chip">掃描檔・照片</span><span class="chip">.txt</span></span>
-        <input type="file" id="fileIn" class="sr" accept=".docx,.xlsx,.xlsm,.csv,.txt,.pdf,.jpg,.jpeg,.png,.webp,.heic,.heif,.bmp,.gif,.tif,.tiff">
+        <input type="file" id="fileIn" class="sr" multiple accept=".docx,.xlsx,.xlsm,.csv,.txt,.pdf,.jpg,.jpeg,.png,.webp,.heic,.heif,.bmp,.gif,.tif,.tiff">
       </label>
       <div class="card paste">
         <h3>沒有檔案？直接貼上文字</h3>
@@ -57,15 +57,15 @@
     <div class="info-grid">
       <div class="info">
         <h3><span class="ic">🔍</span>自動找出</h3>
-        <p>姓名、稱謂、身分證、電話、Email、病歷號、健保卡號、生日、日期、地址、醫院與機構名稱。</p>
+        <p>姓名、身分證、病歷號、案號、健保卡號、電話、Email、LINE ID、生日、日期、地址及各類機構名稱。</p>
       </div>
       <div class="info">
         <h3><span class="ic">🔁</span>這樣替換</h3>
-        <p>姓名→個案A、家屬B（同一人全文一致）；生日→年齡層；日期→第 N 天；地址只留縣市＋鄉鎮區。</p>
+        <p>姓名、證號、聯絡方式、日期、地址及機構名稱→【已遮蔽】。</p>
       </div>
       <div class="info">
         <h3><span class="ic">⚠️</span>請記得</h3>
-        <p>自動偵測一定會有遺漏，下載前要看過一遍。簽名、照片請在黑框版用滑鼠補遮。</p>
+        <p>自動偵測一定會有遺漏，下載前要看過一遍。手寫簽名、簽名章、印章、校徽及機構標誌請在黑框版用滑鼠補遮。</p>
       </div>
     </div>
   </section>
@@ -127,7 +127,7 @@
 </main>
 
 <footer>
-  <span>長照資料去識別化・純本機處理，不連網、不使用 AI、不儲存資料</span>
+  <span>個資去識別化工作台 2.0・純本機處理，不連網、不使用 AI、不儲存資料</span>
   <span>遇到問題？<a href="#" id="lnkReport">回報給設計者</a>　教材設計｜愛迪樂 鍾孟修 職能治療師</span>
 </footer>
 
@@ -145,7 +145,7 @@
       <li><b>開發者工具</b>：按 <code>F12</code>（Mac：<code>⌥⌘I</code>）→「網路／Network」分頁，處理檔案時不會出現任何上傳。</li>
       <li><b>離線版</b>：機構可以下載單一 HTML 檔，請資訊人員檢查後放在內網或單機使用。</li>
     </ol>
-    <div class="row"><button class="btn primary" id="btnTest" type="button">連線測試</button><a class="btn" id="btnOffline" href="offline.html" download="長照資料去識別化_離線版.html">下載離線版</a></div>
+    <div class="row"><button class="btn primary" id="btnTest" type="button">連線測試</button><a class="btn" id="btnOffline" href="offline.html" download="個資去識別化工作台 2.0_離線版.html">下載離線版</a></div>
     <div class="testres" id="testRes"></div>
     <div class="row" style="margin-top:14px"><button class="btn" type="button" onclick="this.closest('dialog').close()">關閉</button></div>
   </div>
