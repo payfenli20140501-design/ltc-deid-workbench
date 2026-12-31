@@ -339,7 +339,7 @@
       const warns = [];
       if (Object.keys(charts.docs).length) warns.push({ t: `文件含 ${Object.keys(charts.docs).length} 個圖表，圖表裡的文字（類別、標題）也會一起處理。` });
       embedWarns(zip, warns);
-      if (imgs) warns.push({ t: `文件內有 ${imgs} 張圖片（可能是照片、簽名或證件）。預設會換成灰色方塊，可在「設定」更改。` });
+      if (imgs) warns.push({ t: `文件內有 ${imgs} 張圖片（可能是照片、簽名或證件）。輸出時一律換成灰色方塊，避免簽名、印章或證件照片留在檔案中。` });
       if (tracked) warns.push({ t: `文件含「追蹤修訂」紀錄 ${tracked} 處，刪除過的文字也會一起處理；審閱者姓名會改成「審閱者」。建議原檔先「接受所有修訂」。` });
       if (comments) warns.push({ t: `文件含 ${comments} 則註解，內容會一起處理，作者姓名會移除。` });
       const PART_LABEL = p => /header/.test(p) ? '頁首' : /footer/.test(p) ? '頁尾' : /footnotes/.test(p) ? '註腳' : /endnotes/.test(p) ? '章節附註' : /comments/.test(p) ? '註解' : p === 'chart' ? '圖表' : '';
@@ -570,7 +570,7 @@
       if (Object.keys(zip.files).some(p => /^xl\/pivotCache\//.test(p))) warns.push({ bad: true, t: '這個檔案含「樞紐分析」快取，裡面可能保有原始資料的副本。建議在 Excel 先刪除樞紐分析表，或輸出成 CSV。' });
       if (Object.keys(zip.files).some(p => /^xl\/externalLinks\//.test(p))) warns.push({ t: '檔案有連結到其他活頁簿，連結的暫存值可能含個資，建議先「中斷連結」。' });
       const media = Object.keys(zip.files).filter(p => /^xl\/media\//.test(p)).length;
-      if (media) warns.push({ t: `檔案內有 ${media} 張圖片，預設會換成灰色方塊。` });
+      if (media) warns.push({ t: `檔案內有 ${media} 張圖片，輸出時一律換成灰色方塊。` });
       const doc = {
         kind: 'xlsx', kindLabel: 'Excel', name: file.name, segments, sheets, d1904, warns,
         outputs: [{ v: 'xlsx', label: 'Excel（保留格式）' }, { v: 'csv', label: 'CSV（目前工作表）' }],
