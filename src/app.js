@@ -117,31 +117,9 @@
     return '';
   }
   function openRepEditor(id, row) {
-    const en = S.res.entities.get(id); if (!en) return;
-    document.querySelectorAll('.repbox').forEach(x => x.remove());
-    const box = document.createElement('div'); box.className = 'repbox';
-    box.innerHTML = `<div class="rb-h">「${escH(en.original)}」替換成：</div>
-      <input type="text" class="repin" value="${escH(en.rep)}" aria-label="「${escH(en.original)}」替換成">
-      <div class="rb-pv"><span>預覽</span><div class="rb-ctx"></div></div>
-      <div class="rb-act"><button type="button" class="btn small primary" data-rb="ok">確定</button><button type="button" class="btn small" data-rb="reset">改回預設</button><button type="button" class="btn small ghost" data-rb="cancel">取消</button></div>
-      <p class="note">全文 ${en.count} 處「${escH(en.original)}」都會換成這個。${en.cat === 'name' ? '例如：A 阿嬤、陳先生、案女。' : '例如：某醫學中心、某社區據點。'}</p>`;
-    row.after(box);
-    const inp = box.querySelector('.repin'), ctx = box.querySelector('.rb-ctx');
-    const before = S.view;
-    if (S.view !== 'after') { S.view = 'after'; document.querySelectorAll('#viewSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === 'after')); }
-    const live = () => { setRepLive(id, inp.value.trim()); ctx.innerHTML = repContext(id); renderPreview(); flashEl(id); };
-    live(); inp.focus(); inp.select();
-    let t = 0; inp.addEventListener('input', () => { clearTimeout(t); t = setTimeout(live, 120); ctx.innerHTML = (setRepLive(id, inp.value.trim()), repContext(id)); });
-    const done = act => {
-      const v = inp.value.trim(), prev = S.repOver.has(id) ? S.repOver.get(id) : null;
-      if (act === 'ok') { if (v && v !== (en.defaultRep || '')) S.repOver.set(id, v); else if (!v) S.repOver.delete(id); }
-      if (act === 'reset') S.repOver.delete(id);
-      if (before !== 'after') { S.view = before; document.querySelectorAll('#viewSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === before)); }
-      analyze();
-      if (act !== 'cancel') toast(act === 'reset' ? `「${en.original}」改回預設` : `「${en.original}」全文都會換成「${v || en.defaultRep}」`, { undo: () => { prev == null ? S.repOver.delete(id) : S.repOver.set(id, prev); analyze(); } });
-    };
-    box.addEventListener('click', e => { const b = e.target.closest('[data-rb]'); if (b) done(b.dataset.rb); });
-    inp.addEventListener('keydown', k => { if (k.key === 'Enter') { k.preventDefault(); done('ok'); } else if (k.key === 'Escape') done('cancel'); });
+    const en = S.res && S.res.entities.get(id);
+    if (!en) return;
+    toast('2.0 安全原則：所有個資一律替換為【已遮蔽】，不允許自訂保留內容。');
   }
 
   // 進階設定：每一行即時顯示有沒有在文件裡找到，避免「打了沒反應」
@@ -153,7 +131,7 @@
     const put = (id, items) => { const el = $(id); el.innerHTML = items.length ? `<ul>${items.join('')}</ul>` : ''; };
     put('#stNames', S.opt ? S.opt.names.filter(n => lines('#sNames').some(l => l.startsWith(n.name))).map(n => { const en = S.res && S.res.entities.get('name:' + n.name); return row(n.name, en ? ` → ${escH(en.rep)}` : ''); }) : []);
     put('#stCustom', S.opt ? S.opt.custom.map(c => row(c.word, ` → ${escH(c.rep)}`)) : []);
-    put('#stAllow', lines('#sAllow').map(w => row(w, '（不遮蔽）')));
+    put('#stAllow', []);
   }
   let anaT = 0;
   const analyzeSoon = () => { clearTimeout(anaT); anaT = setTimeout(analyze, 350); };
@@ -1389,7 +1367,7 @@
         if (q && q.length) { si = q.shift(); last.set(k, si); } else if (last.has(k)) si = last.get(k); else continue;
         markPara(p, si, view);
       }
-      if (view === 'after' && $('#sImg').value === 'gray') box.querySelectorAll('img').forEach(im => { im.src = grayDataURL(); im.style.objectFit = 'fill'; });
+      if (view === 'after') box.querySelectorAll('img').forEach(im => { im.src = grayDataURL(); im.style.objectFit = 'fill'; });
       pv.innerHTML = ''; pv.appendChild(box);
       const sec = box.querySelector('section.docx');
       if (sec) { const w = sec.getBoundingClientRect().width + 40; box.style.zoom = Math.min(1, (pv.clientWidth - 8) / w).toFixed(3); }
@@ -1501,7 +1479,7 @@
         list.map(e => {
           const o = isOn(e.id);
           const ed = false;
-          const custom = S.repOver.has(e.id);
+          const custom = false;
           return `<label class="ent ${o ? '' : 'off'}" data-id="${escH(e.id)}"><input type="checkbox" ${o ? 'checked' : ''}><span class="o">${escH(e.original)}<span class="arrow">→</span><span class="rep${custom ? ' custom' : ''}">${escH(e.rep || '（清空）')}</span> <span class="n">${e.count} 處</span></span>${ed ? `<button type="button" class="repedit" data-id="${escH(e.id)}" title="改成你要的替換文字" aria-label="修改「${escH(e.original)}」的替換文字">✎ 改</button>` : ''}<button type="button" class="go" data-go="${escH(e.id)}">看位置</button></label>`;
         }).join('') + '</details>';
     }
