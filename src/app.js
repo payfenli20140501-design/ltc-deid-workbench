@@ -1159,6 +1159,11 @@
       const data = new Uint8Array(await file.arrayBuffer());
       const pdf = await lib.getDocument({ data, isEvalSupported: false, CMapReaderFactory: CMapFactory, cMapUrl: 'cmaps/', cMapPacked: true, useSystemFonts: true, disableAutoFetch: true, enableXfa: false }).promise;
       const pages = []; let ocrN = 0, minConf = 100;
+      // 2.0：檢查原始 PDF 的附件與文件層級互動內容；黑框輸出只重建頁面影像，不沿用原始物件。
+      const pdfAttachments = await pdf.getAttachments().catch(() => null);
+      const pdfJavaScript = await pdf.getJavaScript().catch(() => null);
+      const pdfOutline = await pdf.getOutline().catch(() => null);
+      const pdfMetadata = await pdf.getMetadata().catch(() => null);
       const n = pdf.numPages;
       if (n > 60 && !confirm(`這份 PDF 有 ${n} 頁，處理可能需要較久時間、佔用較多記憶體。要繼續嗎？`)) throw new Error('已取消');
       for (let k = 1; k <= n; k++) {
@@ -1208,6 +1213,11 @@
         ? { bad: true, t: `有 ${ocrN} 頁是掃描影像，而且辨識品質偏低（${Math.round(minConf)} 分）。自動遮蓋可能漏掉很多，請在黑框版逐一檢查，把姓名、電話、地址、簽名等欄位用拖曳方式補遮。` }
         : { t: `有 ${ocrN} 頁是掃描影像，已用文字辨識（OCR）讀取，並依「姓名、電話、地址、簽名」等欄位名稱把填寫區整塊遮住。辨識仍可能有遺漏，請仔細檢查黑框版。` });
       doc.warns.push({ t: '黑框版會把每一頁轉成圖片，原本的文字層不會保留（避免黑框底下還能複製出原文）。', soft: true });
+      const attachmentNames = pdfAttachments ? Object.keys(pdfAttachments) : [];
+      if (attachmentNames.length) doc.warns.push({ bad: true, t: `原始 PDF 含 ${attachmentNames.length} 個附件。黑框輸出不會帶入附件，但請確認附件沒有其他需要保留的內容。` });
+      if (pdfJavaScript && pdfJavaScript.length) doc.warns.push({ t: '原始 PDF 含文件層級 JavaScript；新輸出只重建頁面影像，不會保留原始 JavaScript。' });
+      if (pdfOutline && pdfOutline.length) doc.warns.push({ t: '原始 PDF 含書籤／大綱；重新產生的黑框 PDF 不會保留原始書籤。' });
+      if (pdfMetadata && pdfMetadata.info) doc.warns.push({ t: '已檢查原始 PDF 文件中繼資料；黑框輸出由新文件重新產生，不沿用原始作者及標題欄位。' });
       doc.allOCR = !!forceOCR;
       return doc;
     }
