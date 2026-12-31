@@ -32,6 +32,8 @@ test('date parser recognizes a Taiwan-style date', () => {
   assert.ok(Deid.parseDate('民國115年12月28日'));
 });
 
-test('age band helper returns a non-empty result for a valid age', () => {
-  assert.ok(Deid.ageBand(67));
+test('age band helper returns a band for a valid birth date and reference date', () => {
+  const birth = new Date(Date.UTC(1959, 5, 1));
+  const reference = new Date(Date.UTC(2026, 11, 28));
+  assert.equal(Deid.ageBand(birth, reference, 5), '【65–69歲】');
 });
