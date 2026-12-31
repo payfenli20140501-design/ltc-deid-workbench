@@ -514,7 +514,6 @@
         for (const b of ORG_BOUNDARY) { const k = pre.lastIndexOf(b); if (k >= 0 && k + b.length > cut) cut = k + b.length; }
         pre = pre.slice(cut); s += cut;
         if (pre.length < 2 || ORG_GENERIC.has(pre) || (pre.length <= 2 && /[家間個]$/.test(pre))) continue;
-        if (allow.has(pre + suf)) continue;
         add(si, s, s + pre.length + suf.length, { cat: 'org', key: pre + suf, orgType: /醫院|診所|醫學中心|分院/.test(suf) ? '醫院' : '機構', pri: PRIORITY.org });
       }
     });
