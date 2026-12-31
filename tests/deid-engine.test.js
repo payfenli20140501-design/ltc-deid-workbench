@@ -42,7 +42,7 @@ test('resolve overrides legacy aliases, date bands, and custom replacement text'
   const source = '姓名：虛構測試者；日期：2026/12/28';
   const spans = [
     { s: 3, e: 8, rep: '個案A', id: 'legacy-name' },
-    { s: 14, e: 24, rep: '2026年12月', id: 'legacy-date' }
+    { s: 12, e: 22, rep: '2026年12月', id: 'legacy-date' }
   ];
   const resolved = Deid.resolve(source, spans, () => true);
   assert.deepEqual(resolved.map(x => x.rep), ['【已遮蔽】', '【已遮蔽】']);
