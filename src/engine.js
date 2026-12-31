@@ -754,7 +754,7 @@
     if ((m = /^【(\d+)–(\d+)歲】$/.exec(rep))) return `[Age ${m[1]}-${m[2]}]`;
     return rep.replace(/.*【地址】$/, '[Address]').replace(/【([^】]+)】/g, (_, k) => '[' + (TAG_EN[k] || k) + ']');
   }
-  // 啟用中的替換（含「個案王小明」→「個案A」去重）
+  // 2.0：啟用的敏感實體一律輸出固定遮蔽標記。
   function resolve(text, spans, isOn) {
     const out = [];
     for (const sp of spans) {
