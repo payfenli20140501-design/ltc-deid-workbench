@@ -1493,11 +1493,8 @@
     return S.doc.outputs;
   }
   function safeName() {
-    const known = [...S.res.entities.values()].filter(e => e.fullName).map(e => ({ word: e.fullName, rep: e.rep }));
-    const r = Deid.analyze([baseOf(S.doc.name)], Object.assign({}, S.opt, { custom: known.concat(S.opt.custom) }));
-    let b = Deid.render(baseOf(S.doc.name), r.spans[0], () => true);
-    b = b.replace(/[\\/:*?"<>|]/g, '_').trim() || '文件';
-    return b + '_去識別化';
+    // 檔名可能含病人姓名、機構或案號；不嘗試猜測，統一使用中性名稱。
+    return '去識別化文件';
   }
   function renderExport() {
     const outs = outputsFor();
@@ -1566,17 +1563,13 @@
     S.repOver.delete('name:' + name);
     analyze();
     const c = codeOf(name);
-    toast(`已加入「${name}」${c ? `→ ${c}` : ''}，全文同樣的字都會替換`, { undo: () => { removeLine('#sNames', name + (role ? ' ' + role : '')); analyze(); } });
+    toast(`已加入姓名遮蔽規則，全文同樣的字都會替換為【已遮蔽】`, { undo: () => { removeLine('#sNames', name + (role ? ' ' + role : '')); analyze(); } });
     return c;
   }
   function addCustom(word, rep) {
     const line = word;
     appendLine('#sCustom', line); analyze();
-    toast(`已加入「${word}」${rep ? `→「${rep}」` : ''}，全文同樣的字都會${rep ? '替換' : '遮蔽'}`, { undo: () => { removeLine('#sCustom', line); analyze(); } });
-  }
-  function addAllow(word) {
-    appendLine('#sAllow', word); analyze();
-    toast(`「${word}」不會被遮蔽`, { undo: () => { removeLine('#sAllow', word); analyze(); } });
+    toast(`已加入自訂敏感詞，全文同樣的字都會替換為【已遮蔽】`, { undo: () => { removeLine('#sCustom', line); analyze(); } });
   }
 
   // ⌘V／Ctrl+V 直接貼上截圖（或從 Finder／檔案總管複製的檔案）
@@ -1812,7 +1805,7 @@
       try {
         btn.disabled = true; btn.textContent = '產生檔案中…';
         const r = await S.doc.export(S.outFmt);
-        download(r.blob, ($('#outName').value.trim() || '文件_去識別化') + '.' + r.ext);
+        download(r.blob, '去識別化文件.' + r.ext);
         S.downloaded = true; setStep();
         toast('✓ 已下載。請存放在機構規定的位置，原始檔不要上傳雲端。', { ms: 5000 });
       } catch (err) { console.error(err); alert('輸出失敗：' + errText(err)); }
