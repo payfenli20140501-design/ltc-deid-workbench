@@ -1,0 +1,62 @@
+name: Build 2.0 website and offline package
+on:
+  push:
+    branches:
+      - feature/personal-data-deid-2
+    paths:
+      - 'src/**'
+      - 'build.py'
+      - '.github/workflows/build-2.0.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Prepare pinned local libraries
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/x build/packs
+          cd build/packs
+          npm pack tesseract.js@5.1.1 tesseract.js-core@5.1.1 pdfjs-dist@3.11.174 jszip@3.10.1 docx-preview@0.3.7 @tesseract.js-data/chi_tra@1.0.0
+          for archive in *.tgz; do
+            name="${archive%.tgz}"
+            mkdir -p "../x/$name"
+            tar -xzf "$archive" --strip-components=1 -C "../x/$name"
+          done
+      - name: Build website and single-file offline HTML
+        run: python build.py
+      - name: Verify generated outputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s docs/index.html
+          test -s docs/offline.html
+          grep -q '個資去識別化工作台 2.0' docs/index.html
+          grep -q '個資去識別化工作台 2.0' docs/offline.html
+          ! grep -q '長照資料去識別化' docs/offline.html
+          ! grep -q '個案A、家屬B' docs/offline.html
+          ! grep -Eq '<script[^>]+src="https?://' docs/offline.html
+      - name: Commit generated website and offline package
+        run: |
+          if ! git diff --quiet -- docs; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add docs
+            git commit -m "build: regenerate 2.0 website and offline package"
+            git push
+          else
+            echo "Generated docs are already up to date."
+          fi
