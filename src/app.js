@@ -938,7 +938,7 @@
           h += `<div class="box ${b.manual ? 'manual ' : ''}${b.on ? 'on' : 'off'}${sel ? ' sel' : ''}${extra ? extra : `" style="${pos}`}" data-key="${b.key}" title="${escH(sel ? '' : b.title + '（點一下選取，可調整大小）')}">` + inner +
             (sel ? '<i class="hd" data-h="nw"></i><i class="hd" data-h="ne"></i><i class="hd" data-h="sw"></i><i class="hd" data-h="se"></i>' : '') + '</div>';
           if (sel) h += `<div class="boxbar" style="left:${b.x / pg.pxW * 100}%;top:${b.y / pg.pxH * 100}%">` +
-            `<button type="button" data-act="toggle">${b.on ? '取消遮蓋' : '恢復遮蓋'}</button>` +
+            `<button type="button" data-act="toggle" disabled>${b.manual ? '手動遮蔽已固定' : '安全遮蔽已固定'}</button>` +
             (b.adjusted ? '<button type="button" data-act="reset">還原大小</button>' : '') +
             '<button type="button" data-act="close" aria-label="完成">完成</button></div>';
         }
@@ -1592,13 +1592,13 @@
     if (S.doc) toast('已改用剛貼上的' + (/^image\//.test(f.type) ? '截圖' : '檔案'));
     openFile(file);
   });
-  $('#fileIn').addEventListener('change', e => { const files = [...e.target.files]; e.target.value = ''; if (files.length > 1) { alert('目前版本尚未完成多檔批次處理，請一次選取一個檔案。'); } if (files[0]) openFile(files[0]); });
+  $('#fileIn').addEventListener('change', e => { const files = [...e.target.files]; e.target.value = ''; if (files.length > 1) { alert('目前版本尚未完成多檔批次處理，因此這次不會開啟任何檔案。請一次選取一個檔案，避免漏檔或誤以為已全部處理。'); return; } if (files[0]) openFile(files[0]); });
   const drop = $('#drop');
   ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
   ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
-  drop.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) openFile(f); });
+  drop.addEventListener('drop', e => { const files = [...(e.dataTransfer.files || [])]; if (files.length > 1) { alert('目前尚未支援多檔批次處理，這次不會開啟任何檔案。請一次拖入一個檔案。'); return; } if (files[0]) openFile(files[0]); });
   document.addEventListener('dragover', e => e.preventDefault());
-  document.addEventListener('drop', e => { e.preventDefault(); if (e.target.closest && e.target.closest('#drop')) return; const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) openFile(f); });
+  document.addEventListener('drop', e => { e.preventDefault(); if (e.target.closest && e.target.closest('#drop')) return; const files = [...((e.dataTransfer && e.dataTransfer.files) || [])]; if (files.length > 1) { alert('目前尚未支援多檔批次處理，這次不會開啟任何檔案。請一次拖入一個檔案。'); return; } if (files[0]) openFile(files[0]); });
 
   $('#btnPaste').addEventListener('click', () => { const t = $('#pasteIn').value; if (!t.trim()) { toast('請先貼上文字'); $('#pasteIn').focus(); return; } startDoc(Txt.fromText(t)); $('#pasteIn').value = ''; });
   $('#btnSample').addEventListener('click', () => {
@@ -1630,8 +1630,7 @@
     const r = selBox(); if (!r || !r.b) { S.sel = null; renderPreview(); return; }
     const { pg, b } = r;
     if (act === 'toggle') {
-      if (b.manual) { toast('手動遮蔽框不能取消或刪除。'); return; }
-      else { toast('2.0 安全原則：已加入的遮蔽框不能取消，請重新檢查框選範圍。'); return; }
+      toast('2.0 安全原則：遮蔽框不能取消，請重新檢查框選範圍。'); return;
     }
     if (act === 'reset') { const old = pg.adjust[b.key]; delete pg.adjust[b.key]; renderPreview(); toast('已還原成自動判斷的大小', { undo: () => { pg.adjust[b.key] = old; renderPreview(); } }); return; }
     if (act === 'del') { toast('2.0 安全原則：手動遮蔽框不能刪除，避免誤將簽名或個資露出。'); return; }
