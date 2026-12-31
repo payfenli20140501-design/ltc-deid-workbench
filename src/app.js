@@ -315,7 +315,7 @@
       const parts = Object.keys(zip.files).filter(p => /^word\/(document|header\d*|footer\d*|footnotes|endnotes|comments(Extended)?)\.xml$/.test(p))
         .sort((a, b) => (a === 'word/document.xml' ? -1 : b === 'word/document.xml' ? 1 : a.localeCompare(b)));
       const xmls = {}, groups = [], segments = [], paras = [];
-      let imgs = 0, tracked = 0, comments = 0;
+      let imgs = 0, tracked = 0, comments = 0, hiddenTextRuns = 0;
       for (const p of parts) {
         const d = parseXml(await zip.file(p).async('string'));
         xmls[p] = d;
@@ -330,6 +330,7 @@
           paras.push({ part: p, seg: segments.length });
           segments.push(text);
         }
+        hiddenTextRuns += [...d.getElementsByTagNameNS(W_NS, 'vanish')].filter(el => el.parentNode && el.parentNode.localName === 'rPr').length;
         tracked += d.getElementsByTagNameNS(W_NS, 'ins').length + d.getElementsByTagNameNS(W_NS, 'del').length;
         if (/comments\.xml$/.test(p)) comments += d.getElementsByTagNameNS(W_NS, 'comment').length;
       }
@@ -341,10 +342,11 @@
       embedWarns(zip, warns);
       if (imgs) warns.push({ t: `文件內有 ${imgs} 張圖片（可能是照片、簽名或證件）。輸出時一律換成灰色方塊，避免簽名、印章或證件照片留在檔案中。` });
       if (tracked) warns.push({ t: `文件含「追蹤修訂」紀錄 ${tracked} 處，刪除過的文字也會一起處理；審閱者姓名會改成「審閱者」。建議原檔先「接受所有修訂」。` });
+      if (hiddenTextRuns) warns.push({ bad: true, t: `文件含 ${hiddenTextRuns} 處 Word 隱藏文字格式。請先在 Word 顯示並檢查隱藏文字，確認後再另存新檔重新上傳。` });
       if (comments) warns.push({ t: `文件含 ${comments} 則註解，內容會一起處理，作者姓名會移除。` });
       const PART_LABEL = p => /header/.test(p) ? '頁首' : /footer/.test(p) ? '頁尾' : /footnotes/.test(p) ? '註腳' : /endnotes/.test(p) ? '章節附註' : /comments/.test(p) ? '註解' : p === 'chart' ? '圖表' : '';
       const d = {
-        kind: 'docx', kindLabel: 'Word', name: file.name, segments, warns, file,
+        kind: 'docx', kindLabel: 'Word', name: file.name, segments, warns, file, securityBlockers: hiddenTextRuns ? [`隱藏文字格式：${hiddenTextRuns} 處`] : [],
         renderPreview(view) {
           let h = '', last = '';
           for (const pr of paras) {
@@ -571,14 +573,16 @@
       const warns = [];
       if (Object.keys(charts.docs).length) warns.push({ t: `檔案含 ${Object.keys(charts.docs).length} 個圖表，圖表裡暫存的文字（類別、標題）也會一起處理。` });
       embedWarns(zip, warns);
-      if (Object.keys(zip.files).some(p => /^xl\/pivotCache\//.test(p))) warns.push({ bad: true, t: '這個檔案含「樞紐分析」快取，裡面可能保有原始資料的副本。建議在 Excel 先刪除樞紐分析表，或輸出成 CSV。' });
+      const hasPivotCache = Object.keys(zip.files).some(p => /^xl\/pivotCache\//.test(p));
+      if (hasPivotCache) warns.push({ bad: true, t: '這個檔案含「樞紐分析」快取，裡面可能保有原始資料的副本。請先在 Excel 移除樞紐分析表或另存成不含快取的檔案，再重新上傳。' });
       if (hiddenSheets.length) warns.push({ bad: true, t: `活頁簿含 ${hiddenSheets.length} 張隱藏工作表（${hiddenSheets.join('、')}），可能含未顯示的個資。為避免漏遮，請先在 Excel 取消隱藏並逐張檢查後重新上傳。` });
       if (hiddenDimensions.length) warns.push({ bad: true, t: `活頁簿含隱藏列或欄：${hiddenDimensions.map(x => `${x.sheet}（隱藏列 ${x.rows}、隱藏欄 ${x.cols}）`).join('；')}。請先取消隱藏並檢查內容，再重新上傳。` });
-      if (Object.keys(zip.files).some(p => /^xl\/externalLinks\//.test(p))) warns.push({ t: '檔案有連結到其他活頁簿，連結的暫存值可能含個資，建議先「中斷連結」。' });
+      const hasExternalLinks = Object.keys(zip.files).some(p => /^xl\/externalLinks\//.test(p));
+      if (hasExternalLinks) warns.push({ bad: true, t: '檔案連結到其他活頁簿，連結快取可能含個資。請先在 Excel 中斷外部連結並重新上傳。' });
       const media = Object.keys(zip.files).filter(p => /^xl\/media\//.test(p)).length;
       if (media) warns.push({ t: `檔案內有 ${media} 張圖片，輸出時一律換成灰色方塊。` });
       const doc = {
-        kind: 'xlsx', kindLabel: 'Excel', name: file.name, segments, sheets, d1904, warns, securityBlockers: [...(hiddenSheets.length ? [`隱藏工作表：${hiddenSheets.join('、')}`] : []), ...hiddenDimensions.map(x => `隱藏列／欄：${x.sheet}`)],
+        kind: 'xlsx', kindLabel: 'Excel', name: file.name, segments, sheets, d1904, warns, securityBlockers: [...(hiddenSheets.length ? [`隱藏工作表：${hiddenSheets.join('、')}`] : []), ...hiddenDimensions.map(x => `隱藏列／欄：${x.sheet}`), ...(hasPivotCache ? ['樞紐分析快取'] : []), ...(hasExternalLinks ? ['外部活頁簿連結'] : [])],
         outputs: [{ v: 'xlsx', label: 'Excel（保留格式）' }, { v: 'csv', label: 'CSV（目前工作表）' }],
         async export(fmt) {
           if (fmt === 'csv') return csvExport(doc, doc.sheets[S.sheet] || doc.sheets[0]);
