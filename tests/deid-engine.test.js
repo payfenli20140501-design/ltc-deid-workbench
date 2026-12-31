@@ -71,3 +71,19 @@ test('organization names across health, education, government and corporate sect
     assert.ok(orgSpans.every(sp => sp.rep === '【已遮蔽】'));
   }
 });
+
+test('English organization names are detected and directly masked', () => {
+  const fixtures = [
+    'Referred to Evergreen Hospital.',
+    'Support provided by Kind Hands Foundation.',
+    'The client visited Bright Future Clinic.'
+  ];
+  for (const source of fixtures) {
+    const result = Deid.analyze([source], { refDate: new Date(2026, 11, 28) });
+    const orgSpans = result.spans[0].filter(sp => sp.id.startsWith('org:'));
+    assert.ok(orgSpans.length > 0, 'English organization should be detected in: ' + source);
+    const output = Deid.render(source, orgSpans, () => true);
+    assert.equal(output.includes('Evergreen Hospital') || output.includes('Kind Hands Foundation') || output.includes('Bright Future Clinic'), false);
+    assert.ok(orgSpans.every(sp => sp.rep === '【已遮蔽】'));
+  }
+});
