@@ -33,8 +33,8 @@ jobs:
           npm pack tesseract.js@5.1.1 tesseract.js-core@5.1.1 pdfjs-dist@3.11.174 jszip@3.10.1 docx-preview@0.3.7 @tesseract.js-data/chi_tra@1.0.0
           for archive in *.tgz; do
             name="${archive%.tgz}"
-            mkdir -p "../x/$name"
-            tar -xzf "$archive" --strip-components=1 -C "../x/$name"
+            mkdir -p "../x/$name/package"
+            tar -xzf "$archive" --strip-components=1 -C "../x/$name/package"
           done
       - name: Build website and single-file offline HTML
         run: python build.py
