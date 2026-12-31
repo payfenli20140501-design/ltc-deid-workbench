@@ -6,6 +6,7 @@ on:
     paths:
       - 'src/**'
       - 'build.py'
+      - 'tests/verify_build.py'
       - '.github/workflows/build-2.0.yml'
   workflow_dispatch:
 permissions:
