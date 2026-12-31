@@ -758,8 +758,9 @@
   function resolve(text, spans, isOn) {
     const out = [];
     for (const sp of spans) {
+      // 2.0 安全預設：任何啟用的敏感實體都只輸出固定遮蔽標記，不保留代號、年齡層或部分日期。
       if (!isOn(sp.id)) continue;
-      let rep = sp.rep;
+      let rep = '【已遮蔽】';
       const m = /^(個案|家屬|看護|人員|關係人|人物)([A-Z]{1,2})$/.exec(rep) || /^(Client|Family|Caregiver|Staff|Person) ([A-Z]{1,2})$/.exec(rep);
       if (m && text.slice(Math.max(0, sp.s - m[1].length - 1), sp.s).replace(/\s$/, '').endsWith(m[1])) rep = m[2];
       // 自訂稱呼已含稱謂（A 阿嬤）、原文後面又接同一個稱謂（阿嬤）→ 不要重複
