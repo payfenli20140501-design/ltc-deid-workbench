@@ -1467,7 +1467,7 @@
     const ents = [...S.res.entities.values()].filter(e => e.conf !== 'suggest' || S.over.has(e.id));
     if (!ents.length) { $('#listPane').innerHTML = '<div class="lhead"><h3>已找到的個資</h3></div><p class="note">目前沒有。</p>'; return; }
     const openSet = S.openGrp || (S.openGrp = new Set(['name']));
-    let h = `<div class="lhead"><h3>已找到的個資</h3><span class="n note" style="margin:0">取消勾選＝不遮蔽</span></div>`;
+    let h = `<div class="lhead"><h3>已找到的個資</h3><span class="n note" style="margin:0">敏感資料一律遮蔽</span></div>`;
     if (ents.some(e => e.cat === 'name')) h += `<div class="naming"><div class="nm-h">姓名遮蔽原則</div><p class="note">所有姓名及稱謂統一替換為【已遮蔽】，不產生個案代號，也不保留姓氏或姓名片段。</p></div>`;
     for (const cat of CAT_ORDER) {
       const list = ents.filter(e => e.cat === cat);
@@ -1548,14 +1548,14 @@
     const en = S.res && S.res.entities.get(id);
     if (en) { S.over.set(id, true); if (!quiet) toast('2.0 採全數遮蔽原則，不能取消敏感資料遮蔽。'); renderPreview(); renderSide(); return; }
     const was = isOn(id);
-    const v = val == null ? !was : val;
+    const v = true;
     S.over.set(id, v);
     // 黑框版：含這一項的黑框整塊跟著切換
     if (S.doc && S.doc.pages) for (const pg of S.doc.pages) for (const b of pageBoxes(pg)) if (b.ids && b.ids.includes(id)) pg.regionOn[b.key] = v;
     renderPreview(); renderSide();
     if (!quiet) {
       const en = S.res.entities.get(id);
-      toast(`${v ? '已遮蔽' : '已取消遮蔽'}「${en.original}」${en.count > 1 ? `（全文 ${en.count} 處）` : ''}`, { undo: () => toggleEnt(id, was, true) });
+      toast(`${v ? '已遮蔽' : '仍維持遮蔽'}「${en.original}」${en.count > 1 ? `（全文 ${en.count} 處）` : ''}`, { undo: () => toggleEnt(id, was, true) });
     }
   }
   function appendLine(id, line) { const ta = $(id); const ls = ta.value.split('\n').map(s => s.trim()).filter(Boolean); if (!ls.includes(line)) ls.push(line); ta.value = ls.join('\n'); }
