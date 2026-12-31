@@ -940,7 +940,7 @@
           if (sel) h += `<div class="boxbar" style="left:${b.x / pg.pxW * 100}%;top:${b.y / pg.pxH * 100}%">` +
             `<button type="button" data-act="toggle">${b.on ? '取消遮蓋' : '恢復遮蓋'}</button>` +
             (b.adjusted ? '<button type="button" data-act="reset">還原大小</button>' : '') +
-            (b.manual ? '<button type="button" data-act="del">刪除</button>' : '') + '<button type="button" data-act="close" aria-label="完成">完成</button></div>';
+            '<button type="button" data-act="close" aria-label="完成">完成</button></div>';
         }
         h += '</div></div>';
       });
@@ -1286,7 +1286,7 @@
   function renderHowto() {
     const vis = (S.doc.kind === 'pdf' || S.doc.kind === 'image') && S.mode === 'visual';
     const tips = vis
-      ? '<span class="tip">👆 <b>點黑框</b>：選取後可拖曳角落調整大小、移動，或取消遮蓋</span><span class="tip">✋ <b>在空白處拖曳</b>：補一個黑框（簽名、照片、印章）</span>'
+      ? '<span class="tip">👆 <b>點黑框</b>：選取後可拖曳角落調整大小或移動；手動遮蔽框不可取消</span><span class="tip">✋ <b>在空白處拖曳</b>：補一個黑框（簽名、照片、印章）</span>'
       : S.doc.sheets
         ? '<span class="tip">👆 <b>點彩色字</b>：取消／恢復</span><span class="tip">📋 <b>欄位上方選單</b>：整欄指定個資類型</span>'
         : '<span class="tip">👆 <b>點彩色字</b>：取消／恢復遮蔽</span><span class="tip">🖱 <b>選取文字</b>：補上漏掉的</span>';
@@ -1630,11 +1630,11 @@
     const r = selBox(); if (!r || !r.b) { S.sel = null; renderPreview(); return; }
     const { pg, b } = r;
     if (act === 'toggle') {
-      if (b.manual) { act = 'del'; }
+      if (b.manual) { toast('手動遮蔽框不能取消或刪除。'); return; }
       else { toast('2.0 安全原則：已加入的遮蔽框不能取消，請重新檢查框選範圍。'); return; }
     }
     if (act === 'reset') { const old = pg.adjust[b.key]; delete pg.adjust[b.key]; renderPreview(); toast('已還原成自動判斷的大小', { undo: () => { pg.adjust[b.key] = old; renderPreview(); } }); return; }
-    if (act === 'del') { const [rm] = pg.manual.splice(b.mi, 1); S.sel = null; renderPreview(); renderSide(); toast('已刪除手動黑框', { undo: () => { pg.manual.push(rm); renderPreview(); renderSide(); } }); return; }
+    if (act === 'del') { toast('2.0 安全原則：手動遮蔽框不能刪除，避免誤將簽名或個資露出。'); return; }
     if (act === 'close') { S.sel = null; renderPreview(); }
   }
   document.addEventListener('keydown', e => {
