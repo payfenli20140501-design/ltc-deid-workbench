@@ -1460,11 +1460,11 @@
     let h = '';
     lines('#sNames').forEach(l => { const m = /^(.+?)[\s=＝,，、]+(個案|家屬|看護|人員|關係人)$/.exec(l); h += `<span class="rule k-name">${escH(m ? m[1] : l)}<small>${m ? m[2] : '人名'}</small><button type="button" data-rm="#sNames" data-line="${escH(l)}" aria-label="移除">×</button></span>`; });
     lines('#sCustom').forEach(l => { const kv = l.split(/[=＝]/); h += `<span class="rule k-custom">${escH(kv[0])}${kv[1] ? ` → ${escH(kv[1])}` : ''}<small>其他</small><button type="button" data-rm="#sCustom" data-line="${escH(l)}" aria-label="移除">×</button></span>`; });
-    lines('#sAllow').forEach(l => { h += `<span class="rule allow">不遮蔽：${escH(l)}<button type="button" data-rm="#sAllow" data-line="${escH(l)}" aria-label="移除">×</button></span>`; });
+
     $('#rules').innerHTML = h;
   }
   function renderList() {
-    const ents = [...S.res.entities.values()].filter(e => e.conf !== 'suggest' || S.over.has(e.id));
+    const ents = [...S.res.entities.values()];
     if (!ents.length) { $('#listPane').innerHTML = '<div class="lhead"><h3>已找到的個資</h3></div><p class="note">目前沒有。</p>'; return; }
     const openSet = S.openGrp || (S.openGrp = new Set(['name']));
     let h = `<div class="lhead"><h3>已找到的個資</h3><span class="n note" style="margin:0">敏感資料一律遮蔽</span></div>`;
@@ -1677,11 +1677,7 @@
       renderSide();
       toast(`已遮蔽「${en.original}」${codeOf(en.original) ? ' → ' + codeOf(en.original) : ''}`);
     } else if (n) {
-      const en = S.res.entities.get(n.dataset.no);
-      appendLine('#sAllow', en.original); analyze();
-      S.log.push({ text: en.original, yes: false, line: en.original, list: '#sAllow' });
-      renderSide();
-      toast(`「${en.original}」保留原樣`);
+      toast('2.0 不允許將可能的個資設為保留；請使用人工複核確認是否需要補遮。');
     } else if (u) {
       const l = S.log.splice(+u.dataset.undo, 1)[0];
       if (l.list) { removeLine(l.list, l.line); analyze(); } else { S.over.delete(l.id); renderPreview(); renderSide(); }
