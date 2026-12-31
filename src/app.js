@@ -26,7 +26,7 @@
   const blobURL = (txt, type) => URL.createObjectURL(new Blob([txt], { type: type || 'text/javascript' }));
 
   // ───────── 狀態 ─────────
-  const S = { doc: null, res: null, over: new Map(), repOver: new Map(), nameMode: 'mask', boxStyle: 'black', layout: 'word', view: 'orig', mode: null, tab: 'list', sheet: 0, reviewed: false, reviewPages: new Set(), urls: [] };
+  const S = { doc: null, res: null, over: new Map(), boxStyle: 'black', layout: 'word', view: 'orig', mode: null, tab: 'list', sheet: 0, reviewed: false, reviewPages: new Set(), urls: [] };
 
   // ───────── 小工具 ─────────
   let toastEl = null, toastT = 0;
@@ -98,23 +98,6 @@
       en.defaultRep = rep; en.rep = rep; changed.add(en.id);
     }
     if (changed.size) for (const list of S.res.spans) for (const sp of list) if (changed.has(sp.id)) sp.rep = S.res.entities.get(sp.id).rep;
-  }
-  // ───────── 修改替換文字：輸入時即時預覽（清單下方的前後文＋左邊的結果預覽）─────────
-  function setRepLive(id, v) {
-    const en = S.res.entities.get(id); if (!en) return;
-    en.defaultRep = en.defaultRep || en.rep;
-    const rep = '【已遮蔽】';
-    en.rep = rep;
-    for (const list of S.res.spans) for (const sp of list) if (sp.id === id) sp.rep = rep;
-  }
-  function repContext(id) {
-    for (let si = 0; si < S.res.spans.length; si++) for (const sp of S.res.spans[si]) if (sp.id === id) {
-      const t = S.doc.segments[si]; const a = Math.max(0, sp.s - 16), b = Math.min(t.length, sp.e + 16);
-      const r = Deid.resolve(t, S.res.spans[si], isOn).find(x => x.s === sp.s);
-      const rep = r ? r.rep : sp.rep;
-      return (a > 0 ? '…' : '') + escH(t.slice(a, sp.s)).replace(/\n/g, ' ') + `<b>${escH(rep)}</b>` + escH(t.slice(sp.e, b)).replace(/\n/g, ' ') + (b < t.length ? '…' : '');
-    }
-    return '';
   }
   function openRepEditor(id, row) {
     const en = S.res && S.res.entities.get(id);
@@ -1572,7 +1555,6 @@
   function codeOf(name) { const e = S.res && S.res.entities.get('name:' + name); return e ? e.rep : ''; }
   function addName(name, role, rep) {
     appendLine('#sNames', name + (role ? ' ' + role : ''));
-    S.repOver.delete('name:' + name);
     analyze();
     const c = codeOf(name);
     toast(`已加入姓名遮蔽規則，全文同樣的字都會替換為【已遮蔽】`, { undo: () => { removeLine('#sNames', name + (role ? ' ' + role : '')); analyze(); } });
@@ -1847,7 +1829,7 @@
 
   function clearAll(silent) {
     S.urls.forEach(u => URL.revokeObjectURL(u)); S.urls = [];
-    S.doc = null; S.res = null; S.over = new Map(); S.repOver = new Map(); S.outName = null; S.outFmt = null; S.reviewed = false; S.reviewPages.clear(); S.log = []; S.downloaded = false;
+    S.doc = null; S.res = null; S.over = new Map(); S.outName = null; S.outFmt = null; S.reviewed = false; S.reviewPages.clear(); S.log = []; S.downloaded = false;
     $('#preview').innerHTML = ''; $('#listPane').innerHTML = ''; $('#expPane').innerHTML = ''; $('#warns').innerHTML = ''; $('#sumPane').innerHTML = ''; $('#rules').innerHTML = '';
     if (!silent) {
       ['#sNames', '#sCustom', '#sAllow', '#pasteIn'].forEach(id => { $(id).value = ''; });
