@@ -80,7 +80,7 @@
 
   const ORG_SUFFIX = ['醫學中心', '醫院', '診所', '衛生所', '健康服務中心', '日間照顧中心', '日照中心', '長期照顧管理中心', '照顧管理中心',
     '照管中心', '長照中心', '居家護理所', '護理之家', '養護中心', '安養中心', '養護所', '養護之家', '綜合長照機構', '長照機構', '居家服務中心',
-    '居服中心', '基金會', '協會', '社區關懷據點', '關懷據點', '巷弄長照站', '文健站', '復健中心', '物理治療所', '職能治療所', '藥局',
+    '居服中心', '基金會', '協會', '學校', '大學', '科技大學', '研究所', '研究中心', '研究院', '政府機關', '管理處', '服務處', '辦事處', '市政府', '縣政府', '區公所', '公司', '企業', '股份有限公司', '有限公司', '社團法人', '財團法人', '非營利組織', '社區關懷據點', '關懷據點', '巷弄長照站', '文健站', '復健中心', '物理治療所', '職能治療所', '藥局',
     '分院', '教會', '里辦公處', '公所', '小規模多機能', '團體家屋', '家庭托顧', '輔具中心', '輔具資源中心'];
   const ORG_BOUNDARY = ['曾參加', '參加', '參與', '加入', '單位名稱', '機構名稱', '服務單位', '雇用單位', '僱用單位', '名稱', '轉介至', '轉介到', '轉介', '轉至', '轉到', '送至', '送到', '送往', '前往', '入住', '住進', '住在', '回到', '返回',
     '就醫', '就診', '回診', '出院', '住院', '至', '到', '於', '在', '去', '往', '從', '由', '與', '和', '及', '跟', '的', '是', '為', '被',
@@ -165,14 +165,12 @@
     opt = Object.assign({
       names: [],          // [{name, role}]
       custom: [],         // [{word, rep}]
-      allow: [],          // 不遮蔽詞
       ageBand: 5,
       dateMode: 'relative', // relative | yearmonth | keep
       refDate: new Date(),
       addrLevel: 'district', // district | city | none
       forced: []          // [{seg, start, end, cat, rep}]  (Excel 欄位角色)
     }, opt || {});
-    const allow = new Set(opt.allow.map(s => s.trim()).filter(Boolean));
     const refDate = new Date(Date.UTC(opt.refDate.getFullYear(), opt.refDate.getMonth(), opt.refDate.getDate()));
 
     const cands = segments.map(() => []);   // 每段候選
@@ -182,7 +180,7 @@
     const add = (si, s, e, o) => { if (e > s) cands[si].push(Object.assign({ s, e }, o)); };
 
     const notePerson = (name, role, si, pos) => {
-      if (!name || NOT_NAMES.has(name) || allow.has(name)) return false;
+      if (!name || NOT_NAMES.has(name)) return false;
       const p = persons.get(name);
       const order = si * 1e7 + pos;
       if (!p) persons.set(name, { role: role || null, first: order });
@@ -622,7 +620,7 @@
         }
         const sur = t.substr(i, sl);
         const key = sur + ti;
-        if (NOT_NAMES.has(key) || allow.has(key)) continue;
+        if (NOT_NAMES.has(key)) continue;
         titleKeys.push(key);
         add(si, i, i + sl, { cat: 'name', key: 'title:' + key, surname: sur, title: ti, role: (roleBefore(t, i) || {}).role || (STAFF_TITLES.has(ti) ? '人員' : null), pri: PRIORITY.title, firstPos: si * 1e7 + i });
       }
@@ -640,7 +638,7 @@
     // 去掉不遮蔽詞、解決重疊
     const spansBySeg = cands.map((list, si) => {
       const t = segments[si];
-      list = list.filter(c => !allow.has(t.slice(c.s, c.e)));
+      // 2.0 不提供白名單排除敏感資料；所有偵測候選均保留供遮蔽。
       list.sort((a, b) => b.pri - a.pri || (b.e - b.s) - (a.e - a.s) || a.s - b.s);
       const taken = [];
       const out = [];
