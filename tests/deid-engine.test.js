@@ -119,3 +119,29 @@ test('Chinese and English affiliated-unit names are detected and masked', () => 
     assert.equal(output.includes('虛構大學附設醫院') || output.includes('虛構醫院附設日照中心') || output.includes('Evergreen University Hospital') || output.includes('Bright Foundation Nursing Home'), false);
   }
 });
+
+test('organization detection works in table-cell and header/footer text segments', () => {
+  const segments = [
+    '機構名稱',
+    '虛構安心醫院',
+    '頁首：虛構明德大學',
+    '頁尾：虛構仁愛基金會'
+  ];
+  const result = Deid.analyze(segments, { refDate: new Date(2026, 11, 28) });
+  const expected = ['虛構安心醫院', '虛構明德大學', '虛構仁愛基金會'];
+  for (const word of expected) {
+    const found = result.spans.some((list, i) =>
+      list.some(sp => segments[i].slice(sp.s, sp.e).includes(word) && sp.id.startsWith('org:'))
+    );
+    assert.ok(found, 'organization should be detected in independent document segment: ' + word);
+  }
+});
+
+test('ordinary place names without organization suffix are not classified as organizations', () => {
+  const fixtures = ['高雄市左營區', '臺南市中西區', '前往美麗島站'];
+  for (const source of fixtures) {
+    const result = Deid.analyze([source], { refDate: new Date(2026, 11, 28) });
+    const orgSpans = result.spans[0].filter(sp => sp.id.startsWith('org:'));
+    assert.equal(orgSpans.length, 0, 'ordinary place should not become an organization: ' + source);
+  }
+});
