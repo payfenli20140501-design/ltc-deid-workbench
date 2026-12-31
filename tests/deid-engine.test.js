@@ -103,3 +103,19 @@ test('organization abbreviations with organization-type suffixes are detected', 
     assert.ok(orgSpans.every(sp => sp.rep === '【已遮蔽】'));
   }
 });
+
+test('Chinese and English affiliated-unit names are detected and masked', () => {
+  const fixtures = [
+    '轉介至虛構大學附設醫院。',
+    '服務由虛構醫院附設日照中心提供。',
+    'Transferred to Evergreen University Hospital.',
+    'Care arranged by Bright Foundation Nursing Home.'
+  ];
+  for (const source of fixtures) {
+    const result = Deid.analyze([source], { refDate: new Date(2026, 11, 28) });
+    const orgSpans = result.spans[0].filter(sp => sp.id.startsWith('org:'));
+    assert.ok(orgSpans.length > 0, 'affiliated unit should be detected in: ' + source);
+    const output = Deid.render(source, orgSpans, () => true);
+    assert.equal(output.includes('虛構大學附設醫院') || output.includes('虛構醫院附設日照中心') || output.includes('Evergreen University Hospital') || output.includes('Bright Foundation Nursing Home'), false);
+  }
+});
