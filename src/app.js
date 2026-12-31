@@ -1003,7 +1003,7 @@
     for (const [srcK, [seg, bxs]] of srcs.entries()) {
     const spans = (S.res && S.res.spans[seg]) || [];
     const text = S.doc.segments[seg];
-    const resolved = new Map(Deid.resolve(text, spans, () => true).map(x => [x.s, x.rep]));   // 「個案王小美」→「個案A」去重
+    const resolved = new Map(Deid.resolve(text, spans, () => true).map(x => [x.s, x.rep]));   // 所有敏感實體固定替換為【已遮蔽】
     for (const r of spans) {
       const en = S.res.entities.get(r.id); if (!en) continue;
       const on = isOn(r.id);
@@ -1092,7 +1092,7 @@
     }
     return keep.sort((a, b) => (a.y - b.y) || (a.x - b.x));
   }
-  // 替換文字要寫在哪裡：每個原本文字的位置各寫一個代號，字高跟原本的字差不多；沒有對應文字（欄位整塊、手動框）就在中間寫【已遮蔽】
+  // 遮蔽標記放置位置：有對應文字時覆蓋原文字區；欄位整塊或手動框則置中顯示【已遮蔽】
   function labelPlan(g, b, pg) {
     const lineH = pg.charH || (pg.charH = (() => { const hs = (pg.boxes || []).filter(Boolean).map(x => x.h).sort((a, c) => a - c); return hs.length ? hs[Math.floor(hs.length / 2)] : 24; })());
     const items = [];
@@ -1396,7 +1396,7 @@
       return true;
     };
   }
-  // 把一個段落裡第 s～e 個字（segment 座標）包成標記或換成代號
+  // 把一個段落裡第 s～e 個字（segment 座標）包成遮蔽標記
   function markPara(p, si, view) {
     const text = S.doc.segments[si];
     const nodes = []; const tw = document.createTreeWalker(p, NodeFilter.SHOW_TEXT); let n;
@@ -1747,7 +1747,7 @@
     const rc = sel.getRangeAt(0).getBoundingClientRect();
     const one = t.length < 2;
     pop.innerHTML = `<div class="sp-t">把「<b>${escH(t)}</b>」當作：</div>
-      <label class="sp-rep">替換成<input type="text" id="spRep" placeholder="${one ? '例如：某' : '不填＝自動代號（個案A…）'}" autocomplete="off"></label>
+      <p class="sp-note">選取內容會直接替換為【已遮蔽】，不建立代號，也不保留自訂替代文字。</p>
       <div class="sp-g">${one ? '' : `<button type="button" data-a="name-個案">個案</button><button type="button" data-a="name-家屬">家屬</button><button type="button" data-a="name-人員">工作人員<small>照服員、社工、治療師…</small></button><button type="button" data-a="name-看護">看護<small>外籍或自聘看護</small></button><button type="button" data-a="name-關係人" class="wide">其他相關人<small>鄰居、朋友、志工、房東…</small></button>`}<button type="button" data-a="custom" class="wide" style="background:var(--soft)">其他要遮蔽的字<small>地名、機構、店名…</small></button></div>
       ${one ? '<p class="sp-note">只選了一個字：全文所有「' + escH(t) + '」都會被換掉，請確認真的要這樣做。</p>' : ''}`;
     pop.dataset.text = t;
@@ -1756,11 +1756,11 @@
     pop.style.left = Math.max(8, Math.min(innerWidth - w - 8, rc.left + rc.width / 2 - w / 2)) + 'px';
     pop.style.top = (rc.bottom + 8 + pop.offsetHeight > innerHeight ? rc.top - pop.offsetHeight - 8 : rc.bottom + 8) + 'px';
   }
-  pop.addEventListener('mousedown', e => { if (e.target.id !== 'spRep') e.preventDefault(); });
-  pop.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'spRep') { e.preventDefault(); pop.querySelector('[data-a]').click(); } if (e.key === 'Escape') pop.classList.add('hidden'); });
+  pop.addEventListener('mousedown', e => e.preventDefault());
+  pop.addEventListener('keydown', e => { if (e.key === 'Escape') pop.classList.add('hidden'); });
   pop.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
-    const t = pop.dataset.text, rep = ($('#spRep') || {}).value ? $('#spRep').value.trim() : '';
+    const t = pop.dataset.text, rep = '【已遮蔽】';
     pop.classList.add('hidden'); window.getSelection().removeAllRanges();
     if (b.dataset.a === 'custom') addCustom(t, rep);
     else if (b.dataset.a === 'allow') toast('2.0 不允許將可能的個資設為不遮蔽。');
