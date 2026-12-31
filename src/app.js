@@ -1631,7 +1631,7 @@
     const { pg, b } = r;
     if (act === 'toggle') {
       if (b.manual) { act = 'del'; }
-      else { const was = b.on; pg.regionOn[b.key] = !was; renderPreview(); renderSide(); toast(was ? '已取消這塊遮蓋' : '已恢復遮蓋', { undo: () => { pg.regionOn[b.key] = was; renderPreview(); renderSide(); } }); return; }
+      else { toast('2.0 安全原則：已加入的遮蔽框不能取消，請重新檢查框選範圍。'); return; }
     }
     if (act === 'reset') { const old = pg.adjust[b.key]; delete pg.adjust[b.key]; renderPreview(); toast('已還原成自動判斷的大小', { undo: () => { pg.adjust[b.key] = old; renderPreview(); } }); return; }
     if (act === 'del') { const [rm] = pg.manual.splice(b.mi, 1); S.sel = null; renderPreview(); renderSide(); toast('已刪除手動黑框', { undo: () => { pg.manual.push(rm); renderPreview(); renderSide(); } }); return; }
@@ -1699,7 +1699,7 @@
     toast(`已移除「${b.dataset.line.split(/[\s=＝]/)[0]}」`, { undo: () => { appendLine(b.dataset.rm, b.dataset.line); analyze(); } });
   });
   $('#listPane').addEventListener('change', e => { const r = e.target.closest('.ent'); if (r && e.target.type === 'checkbox') toggleEnt(r.dataset.id, e.target.checked); });
-  $('#howto').addEventListener('click', e => { const s = e.target.closest('[data-sty]'); if (s) { if (S.boxStyle !== s.dataset.sty) { S.boxStyle = s.dataset.sty; renderHowto(); renderPreview(); toast(S.boxStyle === 'label' ? '改成「替換文字」：原本的字蓋掉，寫上個案A、【電話】等代號' : '改回黑框'); } return; } const b = e.target.closest('[data-lay]'); if (!b || S.layout === b.dataset.lay) return; S.layout = b.dataset.lay; renderHowto(); renderPreview(); });
+  $('#howto').addEventListener('click', e => { const s = e.target.closest('[data-sty]'); if (s) { if (S.boxStyle !== s.dataset.sty) { S.boxStyle = s.dataset.sty; renderHowto(); renderPreview(); toast(S.boxStyle === 'label' ? '改成遮蔽標記：以【已遮蔽】取代原始內容' : '改回黑框'); } return; } const b = e.target.closest('[data-lay]'); if (!b || S.layout === b.dataset.lay) return; S.layout = b.dataset.lay; renderHowto(); renderPreview(); });
   $('#listPane').addEventListener('click', e => {
     const g = e.target.closest('[data-go]'); if (g) { e.preventDefault(); flashEl(g.dataset.go); return; }
     const ed = e.target.closest('.repedit');
@@ -1722,7 +1722,7 @@
     const one = t.length < 2;
     pop.innerHTML = `<div class="sp-t">把「<b>${escH(t)}</b>」當作：</div>
       <label class="sp-rep">替換成<input type="text" id="spRep" placeholder="${one ? '例如：某' : '不填＝自動代號（個案A…）'}" autocomplete="off"></label>
-      <div class="sp-g">${one ? '' : `<button type="button" data-a="name-個案">個案</button><button type="button" data-a="name-家屬">家屬</button><button type="button" data-a="name-人員">工作人員<small>照服員、社工、治療師…</small></button><button type="button" data-a="name-看護">看護<small>外籍或自聘看護</small></button><button type="button" data-a="name-關係人" class="wide">其他相關人<small>鄰居、朋友、志工、房東…</small></button>`}<button type="button" data-a="custom" class="wide" style="background:var(--soft)">其他要遮蔽的字<small>地名、機構、店名…</small></button><button type="button" data-a="allow" class="wide">這不是個資，不要遮蔽</button></div>
+      <div class="sp-g">${one ? '' : `<button type="button" data-a="name-個案">個案</button><button type="button" data-a="name-家屬">家屬</button><button type="button" data-a="name-人員">工作人員<small>照服員、社工、治療師…</small></button><button type="button" data-a="name-看護">看護<small>外籍或自聘看護</small></button><button type="button" data-a="name-關係人" class="wide">其他相關人<small>鄰居、朋友、志工、房東…</small></button>`}<button type="button" data-a="custom" class="wide" style="background:var(--soft)">其他要遮蔽的字<small>地名、機構、店名…</small></button></div>
       ${one ? '<p class="sp-note">只選了一個字：全文所有「' + escH(t) + '」都會被換掉，請確認真的要這樣做。</p>' : ''}`;
     pop.dataset.text = t;
     pop.classList.remove('hidden');
@@ -1737,7 +1737,7 @@
     const t = pop.dataset.text, rep = ($('#spRep') || {}).value ? $('#spRep').value.trim() : '';
     pop.classList.add('hidden'); window.getSelection().removeAllRanges();
     if (b.dataset.a === 'custom') addCustom(t, rep);
-    else if (b.dataset.a === 'allow') addAllow(t);
+    else if (b.dataset.a === 'allow') toast('2.0 不允許將可能的個資設為不遮蔽。');
     else if (t.length < 2) toast('人名至少 2 個字；單一字請用「其他要遮蔽的字」');
     else addName(t, b.dataset.a.slice(5), rep);
   });
