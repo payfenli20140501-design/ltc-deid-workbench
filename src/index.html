@@ -117,7 +117,8 @@
             <div><label>地址</label><p class="note">完整遮蔽</p><select id="sAddr" class="hidden"><option value="none">全部移除</option></select></div>
           </div>
           <label>文件中的圖片（Word／Excel）</label>
-          <select id="sImg"><option value="gray">換成灰色方塊（建議）</option><option value="keep">保留原圖</option></select>
+          <select id="sImg" disabled><option value="gray">輸出時一律移除原始圖片</option></select>
+          <p class="note">為避免簽名、印章、證件照片及機構標誌外露，2.0 不提供保留原圖選項。</p>
           <p class="note">設定只存在這個分頁，關掉就清空。</p>
         </details>
         <div class="panel exp" id="expPane"></div>
