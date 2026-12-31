@@ -49,6 +49,7 @@ jobs:
           ! grep -q '長照資料去識別化' docs/offline.html
           ! grep -q '個案A、家屬B' docs/offline.html
           ! grep -Eq '<script[^>]+src="https?://' docs/offline.html
+          python tests/verify_build.py
       - name: Commit generated website and offline package
         run: |
           if ! git diff --quiet -- docs; then
