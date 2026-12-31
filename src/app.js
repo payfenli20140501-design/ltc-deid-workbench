@@ -1204,7 +1204,7 @@
         }
         const blob = await canvasToBlob(c, 'image/jpeg', 0.9);
         const url = URL.createObjectURL(blob); S.urls.push(url);
-        pages.push({ text, boxes, ocr, fields, alts, mask: pmask, url, pxW: c.width, pxH: c.height, ptW: vp0.width, ptH: vp0.height, manual: [] });
+        pages.push({ text, boxes, ocr, fields, alts, mask: pmask, conf: ocr ? (fields.length || boxes.length ? minConf : 0) : 100, url, pxW: c.width, pxH: c.height, ptW: vp0.width, ptH: vp0.height, manual: [] });
         c.width = c.height = 1; page.cleanup();
       }
       await pdf.destroy();
@@ -1214,7 +1214,8 @@
         : { t: `有 ${ocrN} 頁是掃描影像，已用文字辨識（OCR）讀取，並依「姓名、電話、地址、簽名」等欄位名稱把填寫區整塊遮住。辨識仍可能有遺漏，請仔細檢查黑框版。` });
       doc.warns.push({ t: '黑框版會把每一頁轉成圖片，原本的文字層不會保留（避免黑框底下還能複製出原文）。', soft: true });
       const attachmentNames = pdfAttachments ? Object.keys(pdfAttachments) : [];
-      if (attachmentNames.length) doc.warns.push({ bad: true, t: `原始 PDF 含 ${attachmentNames.length} 個附件。黑框輸出不會帶入附件，但請確認附件沒有其他需要保留的內容。` });
+      if (attachmentNames.length) doc.warns.push({ t: `原始 PDF 含 ${attachmentNames.length} 個附件；重新產生的黑框 PDF 不會帶入原始附件。請確認附件是否需另行安全處理。` });
+      doc.reviewPageRequired = pages.map((pg, i) => ({ page: i + 1, reason: !pg.text.trim() ? '沒有辨識到文字，請逐頁目視檢查並手動補遮' : pg.ocr && (pg.conf || 0) < 70 ? 'OCR 信心偏低，請逐頁目視檢查並手動補遮' : pg.ocr ? '掃描影像頁，請目視檢查手寫內容、簽名與印章' : '' })).filter(x => x.reason);
       if (pdfJavaScript && pdfJavaScript.length) doc.warns.push({ t: '原始 PDF 含文件層級 JavaScript；新輸出只重建頁面影像，不會保留原始 JavaScript。' });
       if (pdfOutline && pdfOutline.length) doc.warns.push({ t: '原始 PDF 含書籤／大綱；重新產生的黑框 PDF 不會保留原始書籤。' });
       if (pdfMetadata && pdfMetadata.info) doc.warns.push({ t: '已檢查原始 PDF 文件中繼資料；黑框輸出由新文件重新產生，不沿用原始作者及標題欄位。' });
@@ -1529,6 +1530,7 @@
         <label class="f">格式<select id="outFmt">${outs.map(o => `<option value="${o.v}" ${o.v === cur ? 'selected' : ''}>${o.label}</option>`).join('')}</select></label>
         <label class="f">檔名（已去除個資）<input type="text" id="outName" value="${escH(S.outName || safeName())}"></label>
       </div>
+      ${S.doc.reviewPageRequired && S.doc.reviewPageRequired.length ? `<div class="check"><b>需要逐頁複核的頁面</b>${S.doc.reviewPageRequired.map(x => `<label class="ci"><input type="checkbox" data-review-page="${x.page}" ${S.reviewPages.has(x.page) ? 'checked' : ''}><span>第 ${x.page} 頁：${escH(x.reason)}</span></label>`).join('')}</div>` : ''}
       <div class="check">
          <div class="ci todo"><span class="ico">!</span><span>重要：請逐頁目視檢查手寫簽名、簽名章、印章、校徽、院徽、頁首頁尾及圖片中的個資；OCR 無法保證辨識完整。</span></div>
         <div class="ci ${pend ? 'todo' : 'ok'}" id="ciPend"><span class="ico">${pend ? '!' : '✓'}</span><span>${pend ? `還有 <b>${pend}</b> 項待判斷（上方黃色卡片）` : '待判斷的項目都處理好了'}</span></div>
@@ -1542,6 +1544,11 @@
   function gate() {
     const pend = pendingList();
     const msg = $('#dlMsg');
+    if (S.doc && S.doc.reviewPageRequired && S.doc.reviewPageRequired.some(x => !S.reviewPages.has(x.page))) {
+      const missing = S.doc.reviewPageRequired.filter(x => !S.reviewPages.has(x.page)).map(x => x.page);
+      msg.textContent = `尚有第 ${missing.join('、')} 頁未完成逐頁複核；請逐頁查看並勾選。`;
+      return false;
+    }
     if (S.doc && S.doc.securityBlockers && S.doc.securityBlockers.length) {
       msg.textContent = '目前檔案含未完成安全檢查的隱藏內容，請先在原始檔取消隱藏並檢查，再重新上傳。';
       return false;
@@ -1822,6 +1829,7 @@
   $('#expPane').addEventListener('change', e => {
     if (e.target.id === 'outFmt') S.outFmt = e.target.value;
     if (e.target.id === 'ckRev') { S.reviewed = e.target.checked; renderExport(); setStep(); }
+    if (e.target.matches('[data-review-page]')) { const page = Number(e.target.dataset.reviewPage); if (e.target.checked) S.reviewPages.add(page); else S.reviewPages.delete(page); renderExport(); }
   });
   $('#expPane').addEventListener('input', e => { if (e.target.id === 'outName') S.outName = e.target.value; });
   $('#expPane').addEventListener('click', async e => {
