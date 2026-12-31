@@ -1177,7 +1177,7 @@
         // 不依賴 requestAnimationFrame（分頁在背景時會暫停）
         const raf = window.requestAnimationFrame; window.requestAnimationFrame = cb => setTimeout(cb, 0);
         try { await page.render({ canvasContext: g, viewport: vp }).promise; } finally { window.requestAnimationFrame = raf; }
-        let text = '', boxes = [], ocr = false, fields = [], alts = [], pmask = null;
+        let text = '', boxes = [], ocr = false, fields = [], alts = [], pmask = null, pageConf = 100;
         if (!forceOCR) {
           const tc = await page.getTextContent();
           let lastY = null, lastEnd = null;
@@ -1200,11 +1200,11 @@
         if (text.replace(/\s/g, '').length < 15) {
           // 掃描頁 → 文字辨識
           const o = await runOCR(c, (t, f) => progress(t || `文字辨識 第 ${k} / ${n} 頁…`, ((k - 1) + (f || 0)) / n, '中文辨識在本機進行，需要一點時間'));
-          ({ text, boxes } = o); alts = o.alts; pmask = o.mask; ocr = true; ocrN++; fields = o.fields; minConf = Math.min(minConf, o.conf);
+          ({ text, boxes } = o); alts = o.alts; pmask = o.mask; ocr = true; ocrN++; fields = o.fields; pageConf = o.conf; minConf = Math.min(minConf, pageConf);
         }
         const blob = await canvasToBlob(c, 'image/jpeg', 0.9);
         const url = URL.createObjectURL(blob); S.urls.push(url);
-        pages.push({ text, boxes, ocr, fields, alts, mask: pmask, conf: ocr ? (fields.length || boxes.length ? minConf : 0) : 100, url, pxW: c.width, pxH: c.height, ptW: vp0.width, ptH: vp0.height, manual: [] });
+        pages.push({ text, boxes, ocr, fields, alts, mask: pmask, conf: pageConf, url, pxW: c.width, pxH: c.height, ptW: vp0.width, ptH: vp0.height, manual: [] });
         c.width = c.height = 1; page.cleanup();
       }
       await pdf.destroy();
@@ -1236,11 +1236,12 @@
       const o = await runOCR(c, (t, f) => progress(t || '文字辨識中…', 0.15 + 0.85 * (f || 0), '中文辨識在本機進行，需要一點時間'));
       const { text, boxes, fields, alts, mask } = o;
       const blob = await canvasToBlob(c, 'image/png'); const url = URL.createObjectURL(blob); S.urls.push(url);
-      const pages = [{ text, boxes, ocr: true, fields, alts, mask, url, pxW: c.width, pxH: c.height, ptW: c.width * 0.75, ptH: c.height * 0.75, manual: [] }];
+      const pages = [{ text, boxes, ocr: true, fields, alts, mask, conf: o.conf, url, pxW: c.width, pxH: c.height, ptW: c.width * 0.75, ptH: c.height * 0.75, manual: [] }];
       const doc = visualDoc({ kind: 'image', kindLabel: '圖片', name: file.name, pages, isPng: /png/i.test(file.type) });
       doc.warns.push(o.conf < 70
         ? { bad: true, t: `這張圖片的文字辨識品質偏低（${Math.round(o.conf)} 分，常見於手寫或斜拍）。自動遮蓋可能漏掉很多：請在黑框版逐一檢查，把姓名、電話、地址、簽名等用拖曳方式補遮。` }
         : { t: '圖片已用文字辨識（OCR）讀取，並依欄位名稱把填寫區整塊遮住；仍可能有遺漏，請仔細檢查，並用拖曳方式補遮簽名、照片、手寫字。' });
+      doc.reviewPageRequired = pages.map((pg, i) => ({ page: i + 1, reason: !pg.text.trim() ? '沒有辨識到文字，請逐頁目視檢查並手動補遮' : (pg.conf || 0) < 70 ? 'OCR 信心偏低，請逐頁目視檢查並手動補遮' : '圖片含掃描內容，請目視檢查手寫字、簽名、印章與照片' }));
       doc.warns.push({ t: '輸出的圖片會重新繪製，原圖的拍攝地點（GPS）等隱藏資訊會一併移除。', soft: true });
       return doc;
     }
@@ -1816,7 +1817,7 @@
       const box = d.last; d.pg.manual.push(box);
       S.sel = { page: +d.pgEl.dataset.page, key: 'm' + (d.pg.manual.length - 1) };
       renderPreview(); renderSide();
-      toast('已加上黑框，可拖曳角落調整大小', { undo: () => { d.pg.manual.splice(d.pg.manual.indexOf(box), 1); S.sel = null; renderPreview(); renderSide(); } });
+      toast('已加上黑框，可拖曳角落調整大小；為避免誤刪，新增遮蔽框無法復原刪除。');
       return;
     }
     if (!d.moved || !d.last) { renderPreview(); return; }
