@@ -301,9 +301,8 @@
     }
     // 縮圖（常含第一頁畫面）
     for (const p of Object.keys(zip.files)) if (/^docProps\/thumbnail\./i.test(p)) zip.file(p, await grayImage(p));
-    if ($('#sImg').value === 'gray') {
-      for (const p of Object.keys(zip.files)) if (/^(word|xl)\/media\//.test(p) && !zip.files[p].dir) zip.file(p, await grayImage(p));
-    }
+    // 2.0：不允許保留 Office 原始圖片像素，避免簽名、印章、證件及標誌外露。
+    for (const p of Object.keys(zip.files)) if (/^(word|xl)\/media\//.test(p) && !zip.files[p].dir) zip.file(p, await grayImage(p));
   }
 
   // ═════════ Word ═════════
@@ -338,6 +337,7 @@
       const charts = await loadCharts(zip, segments, groups);
       charts.segs.forEach(seg => paras.push({ part: 'chart', seg }));
       const warns = [];
+      const unsupportedEmbeds = embedList(zip).filter(p => !/\.xlsx$/i.test(p));
       if (Object.keys(charts.docs).length) warns.push({ t: `文件含 ${Object.keys(charts.docs).length} 個圖表，圖表裡的文字（類別、標題）也會一起處理。` });
       embedWarns(zip, warns);
       if (imgs) warns.push({ t: `文件內有 ${imgs} 張圖片（可能是照片、簽名或證件）。輸出時一律換成灰色方塊，避免簽名、印章或證件照片留在檔案中。` });
@@ -346,7 +346,7 @@
       if (comments) warns.push({ t: `文件含 ${comments} 則註解，內容會一起處理，作者姓名會移除。` });
       const PART_LABEL = p => /header/.test(p) ? '頁首' : /footer/.test(p) ? '頁尾' : /footnotes/.test(p) ? '註腳' : /endnotes/.test(p) ? '章節附註' : /comments/.test(p) ? '註解' : p === 'chart' ? '圖表' : '';
       const d = {
-        kind: 'docx', kindLabel: 'Word', name: file.name, segments, warns, file, securityBlockers: hiddenTextRuns ? [`隱藏文字格式：${hiddenTextRuns} 處`] : [],
+        kind: 'docx', kindLabel: 'Word', name: file.name, segments, warns, file, securityBlockers: [...(hiddenTextRuns ? [`隱藏文字格式：${hiddenTextRuns} 處`] : []), ...(unsupportedEmbeds.length ? [`未支援的內嵌物件：${unsupportedEmbeds.length} 個`] : [])],
         renderPreview(view) {
           let h = '', last = '';
           for (const pr of paras) {
@@ -577,12 +577,13 @@
       if (hasPivotCache) warns.push({ bad: true, t: '這個檔案含「樞紐分析」快取，裡面可能保有原始資料的副本。請先在 Excel 移除樞紐分析表或另存成不含快取的檔案，再重新上傳。' });
       if (hiddenSheets.length) warns.push({ bad: true, t: `活頁簿含 ${hiddenSheets.length} 張隱藏工作表（${hiddenSheets.join('、')}），可能含未顯示的個資。為避免漏遮，請先在 Excel 取消隱藏並逐張檢查後重新上傳。` });
       if (hiddenDimensions.length) warns.push({ bad: true, t: `活頁簿含隱藏列或欄：${hiddenDimensions.map(x => `${x.sheet}（隱藏列 ${x.rows}、隱藏欄 ${x.cols}）`).join('；')}。請先取消隱藏並檢查內容，再重新上傳。` });
+      const unsupportedEmbeds = embedList(zip).filter(p => !/\.xlsx$/i.test(p));
       const hasExternalLinks = Object.keys(zip.files).some(p => /^xl\/externalLinks\//.test(p));
       if (hasExternalLinks) warns.push({ bad: true, t: '檔案連結到其他活頁簿，連結快取可能含個資。請先在 Excel 中斷外部連結並重新上傳。' });
       const media = Object.keys(zip.files).filter(p => /^xl\/media\//.test(p)).length;
       if (media) warns.push({ t: `檔案內有 ${media} 張圖片，輸出時一律換成灰色方塊。` });
       const doc = {
-        kind: 'xlsx', kindLabel: 'Excel', name: file.name, segments, sheets, d1904, warns, securityBlockers: [...(hiddenSheets.length ? [`隱藏工作表：${hiddenSheets.join('、')}`] : []), ...hiddenDimensions.map(x => `隱藏列／欄：${x.sheet}`), ...(hasPivotCache ? ['樞紐分析快取'] : []), ...(hasExternalLinks ? ['外部活頁簿連結'] : [])],
+        kind: 'xlsx', kindLabel: 'Excel', name: file.name, segments, sheets, d1904, warns, securityBlockers: [...(hiddenSheets.length ? [`隱藏工作表：${hiddenSheets.join('、')}`] : []), ...hiddenDimensions.map(x => `隱藏列／欄：${x.sheet}`), ...(hasPivotCache ? ['樞紐分析快取'] : []), ...(hasExternalLinks ? ['外部活頁簿連結'] : []), ...(unsupportedEmbeds.length ? [`未支援的內嵌物件：${unsupportedEmbeds.length} 個`] : [])],
         outputs: [{ v: 'xlsx', label: 'Excel（保留格式）' }, { v: 'csv', label: 'CSV（目前工作表）' }],
         async export(fmt) {
           if (fmt === 'csv') return csvExport(doc, doc.sheets[S.sheet] || doc.sheets[0]);
