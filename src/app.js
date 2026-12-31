@@ -1162,6 +1162,11 @@
           // 掃描頁 → 文字辨識
           const o = await runOCR(c, (t, f) => progress(t || `文字辨識 第 ${k} / ${n} 頁…`, ((k - 1) + (f || 0)) / n, '中文辨識在本機進行，需要一點時間'));
           ({ text, boxes } = o); alts = o.alts; pmask = o.mask; ocr = true; ocrN++; fields = o.fields; pageConf = o.conf; minConf = Math.min(minConf, pageConf);
+        } else {
+          // 即使 PDF 有可抽取文字層，也要對頁面影像執行 OCR：簽名常以手寫筆跡／影像疊加，文字層不會包含它。
+          // 這次 OCR 僅用來定位印刷欄位標籤及其填寫區；保留原 PDF 文字層的文字與座標，避免以 OCR 結果取代較準確的文字。
+          const fo = await runOCR(c, (t, f) => progress(`檢查簽名及表單欄位 第 ${k} / ${n} 頁…`, ((k - 1) + (f || 0)) / n, '本機影像檢查中'));
+          fields = fo.fields; pmask = fo.mask;
         }
         const blob = await canvasToBlob(c, 'image/jpeg', 0.9);
         const url = URL.createObjectURL(blob); S.urls.push(url);
