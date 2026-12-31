@@ -87,3 +87,19 @@ test('English organization names are detected and directly masked', () => {
     assert.ok(orgSpans.every(sp => sp.rep === '【已遮蔽】'));
   }
 });
+
+test('organization abbreviations with organization-type suffixes are detected', () => {
+  const fixtures = [
+    'Referral to ABC Hospital.',
+    'Follow-up at NCKU Medical Center.',
+    'Support from XYZ Foundation.',
+    '服務轉介至ABC醫院。',
+    '由XYZ基金會提供協助。'
+  ];
+  for (const source of fixtures) {
+    const result = Deid.analyze([source], { refDate: new Date(2026, 11, 28) });
+    const orgSpans = result.spans[0].filter(sp => sp.id.startsWith('org:'));
+    assert.ok(orgSpans.length > 0, 'abbreviated organization should be detected in: ' + source);
+    assert.ok(orgSpans.every(sp => sp.rep === '【已遮蔽】'));
+  }
+});
