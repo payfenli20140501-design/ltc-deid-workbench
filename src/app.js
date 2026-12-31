@@ -26,7 +26,7 @@
   const blobURL = (txt, type) => URL.createObjectURL(new Blob([txt], { type: type || 'text/javascript' }));
 
   // ───────── 狀態 ─────────
-  const S = { doc: null, res: null, over: new Map(), repOver: new Map(), nameMode: 'mask', boxStyle: 'black', layout: 'word', view: 'orig', mode: null, tab: 'list', sheet: 0, reviewed: false, urls: [] };
+  const S = { doc: null, res: null, over: new Map(), repOver: new Map(), nameMode: 'mask', boxStyle: 'black', layout: 'word', view: 'orig', mode: null, tab: 'list', sheet: 0, reviewed: false, reviewPages: new Set(), urls: [] };
 
   // ───────── 小工具 ─────────
   let toastEl = null, toastT = 0;
