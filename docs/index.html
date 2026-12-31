@@ -7,8 +7,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data:; connect-src data:; media-src 'none'; object-src 'none'; frame-src 'none'; child-src blob:; manifest-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
-<title>長照資料去識別化</title>
-<meta name="description" content="給長照人員的個案資料去識別化工具：Word、Excel、PDF、掃描檔都在自己的瀏覽器裡處理，資料不上傳。">
+<title>個資去識別化工作台 2.0</title>
+<meta name="description" content="給使用者的個案資料去識別化工具：Word、Excel、PDF、掃描檔都在自己的瀏覽器裡處理，資料不上傳。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23028090'/%3E%3Cpath d='M16 6l8 3v6c0 5-3.4 9-8 11-4.6-2-8-6-8-11V9z' fill='none' stroke='white' stroke-width='2.4' stroke-linejoin='round'/%3E%3Cpath d='M12 16l3 3 5-6' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <style>:root{
   --bg:#f3f6f5; --panel:#ffffff; --ink:#173238; --ink2:#47616a; --muted:#7c9097; --line:#e1e8e8; --soft:#f0f5f5;
@@ -411,7 +411,7 @@ footer{max-width:1440px;margin:0 auto;padding:10px 20px 30px;color:var(--muted);
   <div class="top-in">
     <div class="brand">
       <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l7.5 3v5.5c0 4.7-3.2 8.5-7.5 10.5-4.3-2-7.5-5.8-7.5-10.5V5.5z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></div>
-      <h1>長照資料去識別化<span class="bar">｜</span><span class="sub">個資保護工作台</span></h1>
+      <h1>個資去識別化工作台 2.0<span class="bar">｜</span><span class="sub">個資保護工作台</span></h1>
     </div>
     <ol class="steps" id="steps" aria-label="步驟">
       <li data-s="1"><i>1</i><span>上傳</span></li>
@@ -440,7 +440,7 @@ footer{max-width:1440px;margin:0 auto;padding:10px 20px 30px;color:var(--muted);
         <span class="pastehint">或直接按 <kbd id="kbdPaste">⌘V</kbd> 貼上截圖</span>
         <span class="btn primary lg">選擇檔案</span>
         <span class="fmt"><span class="chip">Word</span><span class="chip">Excel</span><span class="chip">CSV</span><span class="chip">PDF</span><span class="chip">掃描檔・照片</span><span class="chip">.txt</span></span>
-        <input type="file" id="fileIn" class="sr" accept=".docx,.xlsx,.xlsm,.csv,.txt,.pdf,.jpg,.jpeg,.png,.webp,.heic,.heif,.bmp,.gif,.tif,.tiff">
+        <input type="file" id="fileIn" class="sr" multiple accept=".docx,.xlsx,.xlsm,.csv,.txt,.pdf,.jpg,.jpeg,.png,.webp,.heic,.heif,.bmp,.gif,.tif,.tiff">
       </label>
       <div class="card paste">
         <h3>沒有檔案？直接貼上文字</h3>
@@ -451,15 +451,15 @@ footer{max-width:1440px;margin:0 auto;padding:10px 20px 30px;color:var(--muted);
     <div class="info-grid">
       <div class="info">
         <h3><span class="ic">🔍</span>自動找出</h3>
-        <p>姓名、稱謂、身分證、電話、Email、病歷號、健保卡號、生日、日期、地址、醫院與機構名稱。</p>
+        <p>姓名、身分證、病歷號、案號、健保卡號、電話、Email、LINE ID、生日、日期、地址及各類機構名稱。</p>
       </div>
       <div class="info">
         <h3><span class="ic">🔁</span>這樣替換</h3>
-        <p>姓名→個案A、家屬B（同一人全文一致）；生日→年齡層；日期→第 N 天；地址只留縣市＋鄉鎮區。</p>
+        <p>姓名、證號、聯絡方式、日期、地址及機構名稱→【已遮蔽】。</p>
       </div>
       <div class="info">
         <h3><span class="ic">⚠️</span>請記得</h3>
-        <p>自動偵測一定會有遺漏，下載前要看過一遍。簽名、照片請在黑框版用滑鼠補遮。</p>
+        <p>自動偵測一定會有遺漏，下載前要看過一遍。手寫簽名、簽名章、印章、校徽及機構標誌請在黑框版用滑鼠補遮。</p>
       </div>
     </div>
   </section>
@@ -486,7 +486,8 @@ footer{max-width:1440px;margin:0 auto;padding:10px 20px 30px;color:var(--muted);
           <form class="addrow" id="addForm" autocomplete="off">
             <input type="text" id="addText" placeholder="例如：王小明、七堵長青會" aria-label="要遮蔽的字">
             <select id="addKind" aria-label="類型"><option value="個案">個案</option><option value="家屬">家屬</option><option value="人員">工作人員（照服員、社工、治療師）</option><option value="看護">看護（外籍或自聘）</option><option value="關係人">其他相關人（鄰居、朋友、志工）</option><option value="custom">其他字詞（地名、機構）</option></select>
-            <input type="text" id="addRep" placeholder="替換成（選填，不填＝自動代號）" aria-label="替換成">
+            
+            <input type="text" id="addRep" class="hidden" aria-hidden="true" tabindex="-1">
             <button class="btn primary" type="submit">加入</button>
           </form>
           <p class="note">也可以直接在左邊<b>用滑鼠選取文字</b>來加入。全文相同的字都會一起處理。</p>
@@ -498,20 +499,20 @@ footer{max-width:1440px;margin:0 auto;padding:10px 20px 30px;color:var(--muted);
           <label>本案人名清單 <span class="hint">系統沒抓到的人名，一行一位，可加角色：王小明 個案／李美華 家屬／張阿姨 關係人</span></label>
           <textarea id="sNames"></textarea>
           <div class="sstat" id="stNames" aria-live="polite"></div>
-          <label>其他要遮蔽的詞 <span class="hint">一行一個，用「=」指定換成什麼：臺大醫院=某醫學中心、七堵長青會=某社區據點</span></label>
+          <label>其他要遮蔽的詞 <span class="hint">一行一個，輸出一律替換為【已遮蔽】</span></label>
           <textarea id="sCustom"></textarea>
           <div class="sstat" id="stCustom" aria-live="polite"></div>
-          <label>不要遮蔽的詞 <span class="hint">被誤判的字詞，一行一個</span></label>
-          <textarea id="sAllow"></textarea>
-          <div class="sstat" id="stAllow" aria-live="polite"></div>
+          <p class="note">安全原則：2.0 不提供「不遮蔽」白名單，避免敏感資料因設定而保留。</p>
+          <textarea id="sAllow" class="hidden" aria-hidden="true"></textarea><div id="stAllow" class="hidden"></div>
           <div class="grid2">
-            <div><label>出生日期改成</label><select id="sAge"><option value="5">5 歲一級</option><option value="10">10 歲一級</option></select></div>
-            <div><label>年齡基準日</label><input type="date" id="sRef"></div>
-            <div><label>服務日期改成</label><select id="sDate"><option value="relative">第 N 天</option><option value="yearmonth">只留年月</option><option value="keep">不處理</option></select></div>
-            <div><label>地址保留到</label><select id="sAddr"><option value="district">縣市＋鄉鎮區</option><option value="city">只留縣市</option><option value="none">全部移除</option></select></div>
+            <div><label>出生日期</label><p class="note">完整遮蔽</p><select id="sAge" class="hidden"><option value="5">5 歲一級</option></select></div>
+            <div><label>年齡基準日</label><input type="date" id="sRef" class="hidden"></div>
+            <div><label>服務日期</label><p class="note">完整遮蔽</p><select id="sDate" class="hidden"><option value="relative">第 N 天</option></select></div>
+            <div><label>地址</label><p class="note">完整遮蔽</p><select id="sAddr" class="hidden"><option value="none">全部移除</option></select></div>
           </div>
           <label>文件中的圖片（Word／Excel）</label>
-          <select id="sImg"><option value="gray">換成灰色方塊（建議）</option><option value="keep">保留原圖</option></select>
+          <select id="sImg" disabled><option value="gray">輸出時一律移除原始圖片</option></select>
+          <p class="note">為避免簽名、印章、證件照片及機構標誌外露，2.0 不提供保留原圖選項。</p>
           <p class="note">設定只存在這個分頁，關掉就清空。</p>
         </details>
         <div class="panel exp" id="expPane"></div>
@@ -521,7 +522,7 @@ footer{max-width:1440px;margin:0 auto;padding:10px 20px 30px;color:var(--muted);
 </main>
 
 <footer>
-  <span>長照資料去識別化・純本機處理，不連網、不使用 AI、不儲存資料</span>
+  <span>個資去識別化工作台 2.0・純本機處理，不連網、不使用 AI、不儲存資料</span>
   <span>遇到問題？<a href="#" id="lnkReport">回報給設計者</a>　教材設計｜愛迪樂 鍾孟修 職能治療師</span>
 </footer>
 
@@ -539,7 +540,7 @@ footer{max-width:1440px;margin:0 auto;padding:10px 20px 30px;color:var(--muted);
       <li><b>開發者工具</b>：按 <code>F12</code>（Mac：<code>⌥⌘I</code>）→「網路／Network」分頁，處理檔案時不會出現任何上傳。</li>
       <li><b>離線版</b>：機構可以下載單一 HTML 檔，請資訊人員檢查後放在內網或單機使用。</li>
     </ol>
-    <div class="row"><button class="btn primary" id="btnTest" type="button">連線測試</button><a class="btn" id="btnOffline" href="offline.html" download="長照資料去識別化_離線版.html">下載離線版</a></div>
+    <div class="row"><button class="btn primary" id="btnTest" type="button">連線測試</button><a class="btn" id="btnOffline" href="offline.html" download="個資去識別化工作台 2.0_離線版.html">下載離線版</a></div>
     <div class="testres" id="testRes"></div>
     <div class="row" style="margin-top:14px"><button class="btn" type="button" onclick="this.closest('dialog').close()">關閉</button></div>
   </div>
@@ -558,7 +559,7 @@ footer{max-width:1440px;margin:0 auto;padding:10px 20px 30px;color:var(--muted);
 </dialog>
 
 
-<script>/* 長照資料去識別化｜個資偵測引擎
+<script>/* 個資去識別化工作台 2.0｜個資偵測引擎
  * 純本機規則比對：輸入多段文字（segments），輸出每段的標記區間與實體清單。
  * 不使用網路、不儲存任何資料。 */
 (function (root) {
@@ -640,7 +641,7 @@ footer{max-width:1440px;margin:0 auto;padding:10px 20px 30px;color:var(--muted);
 
   const ORG_SUFFIX = ['醫學中心', '醫院', '診所', '衛生所', '健康服務中心', '日間照顧中心', '日照中心', '長期照顧管理中心', '照顧管理中心',
     '照管中心', '長照中心', '居家護理所', '護理之家', '養護中心', '安養中心', '養護所', '養護之家', '綜合長照機構', '長照機構', '居家服務中心',
-    '居服中心', '基金會', '協會', '社區關懷據點', '關懷據點', '巷弄長照站', '文健站', '復健中心', '物理治療所', '職能治療所', '藥局',
+    '居服中心', '基金會', '協會', '學校', '大學', '科技大學', '研究所', '研究中心', '研究院', '政府機關', '管理處', '服務處', '辦事處', '市政府', '縣政府', '區公所', '公司', '企業', '股份有限公司', '有限公司', '社團法人', '財團法人', '非營利組織', '社區關懷據點', '關懷據點', '巷弄長照站', '文健站', '復健中心', '物理治療所', '職能治療所', '藥局',
     '分院', '教會', '里辦公處', '公所', '小規模多機能', '團體家屋', '家庭托顧', '輔具中心', '輔具資源中心'];
   const ORG_BOUNDARY = ['曾參加', '參加', '參與', '加入', '單位名稱', '機構名稱', '服務單位', '雇用單位', '僱用單位', '名稱', '轉介至', '轉介到', '轉介', '轉至', '轉到', '送至', '送到', '送往', '前往', '入住', '住進', '住在', '回到', '返回',
     '就醫', '就診', '回診', '出院', '住院', '至', '到', '於', '在', '去', '往', '從', '由', '與', '和', '及', '跟', '的', '是', '為', '被',
@@ -725,14 +726,12 @@ footer{max-width:1440px;margin:0 auto;padding:10px 20px 30px;color:var(--muted);
     opt = Object.assign({
       names: [],          // [{name, role}]
       custom: [],         // [{word, rep}]
-      allow: [],          // 不遮蔽詞
       ageBand: 5,
       dateMode: 'relative', // relative | yearmonth | keep
       refDate: new Date(),
       addrLevel: 'district', // district | city | none
       forced: []          // [{seg, start, end, cat, rep}]  (Excel 欄位角色)
     }, opt || {});
-    const allow = new Set(opt.allow.map(s => s.trim()).filter(Boolean));
     const refDate = new Date(Date.UTC(opt.refDate.getFullYear(), opt.refDate.getMonth(), opt.refDate.getDate()));
 
     const cands = segments.map(() => []);   // 每段候選
@@ -742,7 +741,7 @@ footer{max-width:1440px;margin:0 auto;padding:10px 20px 30px;color:var(--muted);
     const add = (si, s, e, o) => { if (e > s) cands[si].push(Object.assign({ s, e }, o)); };
 
     const notePerson = (name, role, si, pos) => {
-      if (!name || NOT_NAMES.has(name) || allow.has(name)) return false;
+      if (!name || NOT_NAMES.has(name)) return false;
       const p = persons.get(name);
       const order = si * 1e7 + pos;
       if (!p) persons.set(name, { role: role || null, first: order });
@@ -1076,7 +1075,6 @@ footer{max-width:1440px;margin:0 auto;padding:10px 20px 30px;color:var(--muted);
         for (const b of ORG_BOUNDARY) { const k = pre.lastIndexOf(b); if (k >= 0 && k + b.length > cut) cut = k + b.length; }
         pre = pre.slice(cut); s += cut;
         if (pre.length < 2 || ORG_GENERIC.has(pre) || (pre.length <= 2 && /[家間個]$/.test(pre))) continue;
-        if (allow.has(pre + suf)) continue;
         add(si, s, s + pre.length + suf.length, { cat: 'org', key: pre + suf, orgType: /醫院|診所|醫學中心|分院/.test(suf) ? '醫院' : '機構', pri: PRIORITY.org });
       }
     });
@@ -1182,7 +1180,7 @@ footer{max-width:1440px;margin:0 auto;padding:10px 20px 30px;color:var(--muted);
         }
         const sur = t.substr(i, sl);
         const key = sur + ti;
-        if (NOT_NAMES.has(key) || allow.has(key)) continue;
+        if (NOT_NAMES.has(key)) continue;
         titleKeys.push(key);
         add(si, i, i + sl, { cat: 'name', key: 'title:' + key, surname: sur, title: ti, role: (roleBefore(t, i) || {}).role || (STAFF_TITLES.has(ti) ? '人員' : null), pri: PRIORITY.title, firstPos: si * 1e7 + i });
       }
@@ -1200,7 +1198,7 @@ footer{max-width:1440px;margin:0 auto;padding:10px 20px 30px;color:var(--muted);
     // 去掉不遮蔽詞、解決重疊
     const spansBySeg = cands.map((list, si) => {
       const t = segments[si];
-      list = list.filter(c => !allow.has(t.slice(c.s, c.e)));
+      // 2.0 不提供白名單排除敏感資料；所有偵測候選均保留供遮蔽。
       list.sort((a, b) => b.pri - a.pri || (b.e - b.s) - (a.e - a.s) || a.s - b.s);
       const taken = [];
       const out = [];
@@ -1211,7 +1209,7 @@ footer{max-width:1440px;margin:0 auto;padding:10px 20px 30px;color:var(--muted);
       return out.sort((a, b) => a.s - b.s);
     });
 
-    // 代號：人員依首次出現排序
+    // 舊版人物代號計算僅保留作為內部關聯判斷；輸出一律直接遮蔽
     const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
     const letterOf = i => i < 26 ? LETTERS[i] : LETTERS[Math.floor(i / 26) - 1] + LETTERS[i % 26];
     const usedPersons = new Set();
@@ -1248,7 +1246,7 @@ footer{max-width:1440px;margin:0 auto;padding:10px 20px 30px;color:var(--muted);
     let day0 = null;
     spansBySeg.forEach(list => list.forEach(c => { if (c.cat === 'date' && c.date && (!day0 || c.date < day0)) day0 = c.date; }));
 
-    // 機構代號
+    // 舊版機構分組僅保留偵測關聯；輸出一律直接遮蔽
     const orgCode = new Map(); const orgCount = { 醫院: 0, 機構: 0 };
     spansBySeg.forEach(list => list.forEach(c => {
       if (c.cat === 'org' && !orgCode.has(c.key)) orgCode.set(c.key, c.orgType + letterOf(orgCount[c.orgType]++));
@@ -1271,13 +1269,16 @@ footer{max-width:1440px;margin:0 auto;padding:10px 20px 30px;color:var(--muted);
         id = 'birth:' + orig; rep = ageBand(c.date, refDate, opt.ageBand);
       } else if (c.cat === 'date') {
         id = 'date:' + orig;
-        if (opt.dateMode === 'keep') { return null; }
+        // 2.0 不保留原始日期，一律在下方統一遮蔽。
         rep = opt.dateMode === 'yearmonth' ? `${c.date.getUTCFullYear()}年${c.date.getUTCMonth() + 1}月` : `第${Math.round((c.date - day0) / DAY) + 1}天`;
       } else if (c.cat === 'org') {
         id = 'org:' + c.key; rep = orgCode.get(c.key);
       } else {
         id = (c.key || c.cat) === c.cat ? c.cat + ':' + orig : c.cat + ':' + c.key;
       }
+      // 2.0：不產生人物／機構代號，也不保留日期、年齡或地址片段。
+      // 所有被判定為敏感的實體統一直接遮蔽。
+      rep = '【已遮蔽】';
       let en = entities.get(id);
       if (!en) {
         en = Object.assign({ id, cat, label: (CAT_INFO[cat] || {}).label || cat, color: (CAT_INFO[cat] || {}).color || 'custom', original: orig, rep, conf, count: 0, why: c.why || '', variants: new Set() }, extra);
@@ -1314,12 +1315,13 @@ footer{max-width:1440px;margin:0 auto;padding:10px 20px 30px;color:var(--muted);
     if ((m = /^【(\d+)–(\d+)歲】$/.exec(rep))) return `[Age ${m[1]}-${m[2]}]`;
     return rep.replace(/.*【地址】$/, '[Address]').replace(/【([^】]+)】/g, (_, k) => '[' + (TAG_EN[k] || k) + ']');
   }
-  // 啟用中的替換（含「個案王小明」→「個案A」去重）
+  // 2.0：啟用的敏感實體一律輸出固定遮蔽標記。
   function resolve(text, spans, isOn) {
     const out = [];
     for (const sp of spans) {
+      // 2.0 安全預設：任何啟用的敏感實體都只輸出固定遮蔽標記，不保留代號、年齡層或部分日期。
       if (!isOn(sp.id)) continue;
-      let rep = sp.rep;
+      let rep = '【已遮蔽】';
       const m = /^(個案|家屬|看護|人員|關係人|人物)([A-Z]{1,2})$/.exec(rep) || /^(Client|Family|Caregiver|Staff|Person) ([A-Z]{1,2})$/.exec(rep);
       if (m && text.slice(Math.max(0, sp.s - m[1].length - 1), sp.s).replace(/\s$/, '').endsWith(m[1])) rep = m[2];
       // 自訂稱呼已含稱謂（A 阿嬤）、原文後面又接同一個稱謂（阿嬤）→ 不要重複
@@ -1345,7 +1347,7 @@ footer{max-width:1440px;margin:0 auto;padding:10px 20px 30px;color:var(--muted);
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Deid = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
-<script>/* 長照資料去識別化 — 介面與檔案處理（全部在瀏覽器內） */
+<script>/* 個資去識別化工作台 2.0 — 介面與檔案處理（全部在瀏覽器內） */
 (function () {
   'use strict';
   const $ = s => document.querySelector(s);
@@ -1373,7 +1375,7 @@ footer{max-width:1440px;margin:0 auto;padding:10px 20px 30px;color:var(--muted);
   const blobURL = (txt, type) => URL.createObjectURL(new Blob([txt], { type: type || 'text/javascript' }));
 
   // ───────── 狀態 ─────────
-  const S = { doc: null, res: null, over: new Map(), repOver: new Map(), nameMode: 'code', boxStyle: 'black', layout: 'word', view: 'orig', mode: null, tab: 'list', sheet: 0, reviewed: false, urls: [] };
+  const S = { doc: null, res: null, over: new Map(), boxStyle: 'black', layout: 'word', view: 'orig', mode: null, tab: 'list', sheet: 0, reviewed: false, reviewPages: new Set(), urls: [] };
 
   // ───────── 小工具 ─────────
   let toastEl = null, toastT = 0;
@@ -1409,16 +1411,15 @@ footer{max-width:1440px;margin:0 auto;padding:10px 20px 30px;color:var(--muted);
       const m = /^(.+?)[\s=＝,，、]+(個案|家屬|看護|人員|關係人)$/.exec(l);
       return m ? { name: m[1].trim(), role: m[2] } : { name: l, role: null };
     }).filter(n => n.name.length >= 2);
-    const custom = lines('#sCustom').map(l => { const k = l.search(/[=＝]/); return k > 0 ? { word: l.slice(0, k).trim(), rep: l.slice(k + 1).trim() || '【已遮蔽】' } : { word: l, rep: '【已遮蔽】' }; });
+    const custom = lines('#sCustom').map(l => { const k = l.search(/[=＝]/); return { word: (k > 0 ? l.slice(0, k) : l).trim(), rep: '【已遮蔽】' }; });
     const ref = $('#sRef').value ? new Date($('#sRef').value + 'T00:00:00') : new Date();
-    return { names, custom, allow: lines('#sAllow'), ageBand: +$('#sAge').value, dateMode: $('#sDate').value, refDate: ref, addrLevel: $('#sAddr').value, ROLES };
+    return { names, custom, allow: [], ageBand: +$('#sAge').value, dateMode: 'relative', refDate: ref, addrLevel: 'none', ROLES };
   }
 
   // ───────── 分析 ─────────
   function isOn(id) {
-    if (S.over.has(id)) return S.over.get(id);
     const e = S.res && S.res.entities.get(id);
-    return !!e && e.conf === 'high';
+    return !!e;
   }
   function analyze() {
     if (!S.doc) return;
@@ -1438,64 +1439,19 @@ footer{max-width:1440px;margin:0 auto;padding:10px 20px 30px;color:var(--muted);
     applyNaming();
     renderAll();
   }
-  // ───────── 人名替換方式（個案報告常用）─────────
-  // 代號：個案A、家屬B（預設，最安全）；王○明：保留姓與最後一字；另外每個人都可以自訂稱呼（例如「A 阿嬤」）
-  const maskName = n => n.length <= 2 ? n[0] + '○' : n[0] + '○'.repeat(n.length - 2) + n[n.length - 1];
   function applyNaming() {
     const changed = new Set();
     for (const en of S.res.entities.values()) {
       if (en.cat === 'field') continue;
-      let rep = null;
-      if (S.repOver.has(en.id)) rep = S.repOver.get(en.id);
-      else if (en.cat === 'name' && S.nameMode === 'mask' && /^name:/.test(en.id) && /^[\u3400-\u9fff]{2,4}$/.test(en.original)) rep = maskName(en.original);
-      if (rep == null) continue;
-      en.defaultRep = en.defaultRep || en.rep; en.rep = rep; changed.add(en.id);
+      const rep = '【已遮蔽】';
+      en.defaultRep = rep; en.rep = rep; changed.add(en.id);
     }
     if (changed.size) for (const list of S.res.spans) for (const sp of list) if (changed.has(sp.id)) sp.rep = S.res.entities.get(sp.id).rep;
   }
-  // ───────── 修改替換文字：輸入時即時預覽（清單下方的前後文＋左邊的結果預覽）─────────
-  function setRepLive(id, v) {
-    const en = S.res.entities.get(id); if (!en) return;
-    en.defaultRep = en.defaultRep || en.rep;
-    const rep = v || (S.repOver.has(id) ? S.repOver.get(id) : en.defaultRep);
-    en.rep = rep;
-    for (const list of S.res.spans) for (const sp of list) if (sp.id === id) sp.rep = rep;
-  }
-  function repContext(id) {
-    for (let si = 0; si < S.res.spans.length; si++) for (const sp of S.res.spans[si]) if (sp.id === id) {
-      const t = S.doc.segments[si]; const a = Math.max(0, sp.s - 16), b = Math.min(t.length, sp.e + 16);
-      const r = Deid.resolve(t, S.res.spans[si], isOn).find(x => x.s === sp.s);
-      const rep = r ? r.rep : sp.rep;
-      return (a > 0 ? '…' : '') + escH(t.slice(a, sp.s)).replace(/\n/g, ' ') + `<b>${escH(rep)}</b>` + escH(t.slice(sp.e, b)).replace(/\n/g, ' ') + (b < t.length ? '…' : '');
-    }
-    return '';
-  }
   function openRepEditor(id, row) {
-    const en = S.res.entities.get(id); if (!en) return;
-    document.querySelectorAll('.repbox').forEach(x => x.remove());
-    const box = document.createElement('div'); box.className = 'repbox';
-    box.innerHTML = `<div class="rb-h">「${escH(en.original)}」替換成：</div>
-      <input type="text" class="repin" value="${escH(en.rep)}" aria-label="「${escH(en.original)}」替換成">
-      <div class="rb-pv"><span>預覽</span><div class="rb-ctx"></div></div>
-      <div class="rb-act"><button type="button" class="btn small primary" data-rb="ok">確定</button><button type="button" class="btn small" data-rb="reset">改回預設</button><button type="button" class="btn small ghost" data-rb="cancel">取消</button></div>
-      <p class="note">全文 ${en.count} 處「${escH(en.original)}」都會換成這個。${en.cat === 'name' ? '例如：A 阿嬤、陳先生、案女。' : '例如：某醫學中心、某社區據點。'}</p>`;
-    row.after(box);
-    const inp = box.querySelector('.repin'), ctx = box.querySelector('.rb-ctx');
-    const before = S.view;
-    if (S.view !== 'after') { S.view = 'after'; document.querySelectorAll('#viewSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === 'after')); }
-    const live = () => { setRepLive(id, inp.value.trim()); ctx.innerHTML = repContext(id); renderPreview(); flashEl(id); };
-    live(); inp.focus(); inp.select();
-    let t = 0; inp.addEventListener('input', () => { clearTimeout(t); t = setTimeout(live, 120); ctx.innerHTML = (setRepLive(id, inp.value.trim()), repContext(id)); });
-    const done = act => {
-      const v = inp.value.trim(), prev = S.repOver.has(id) ? S.repOver.get(id) : null;
-      if (act === 'ok') { if (v && v !== (en.defaultRep || '')) S.repOver.set(id, v); else if (!v) S.repOver.delete(id); }
-      if (act === 'reset') S.repOver.delete(id);
-      if (before !== 'after') { S.view = before; document.querySelectorAll('#viewSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === before)); }
-      analyze();
-      if (act !== 'cancel') toast(act === 'reset' ? `「${en.original}」改回預設` : `「${en.original}」全文都會換成「${v || en.defaultRep}」`, { undo: () => { prev == null ? S.repOver.delete(id) : S.repOver.set(id, prev); analyze(); } });
-    };
-    box.addEventListener('click', e => { const b = e.target.closest('[data-rb]'); if (b) done(b.dataset.rb); });
-    inp.addEventListener('keydown', k => { if (k.key === 'Enter') { k.preventDefault(); done('ok'); } else if (k.key === 'Escape') done('cancel'); });
+    const en = S.res && S.res.entities.get(id);
+    if (!en) return;
+    toast('2.0 安全原則：所有個資一律替換為【已遮蔽】，不允許自訂保留內容。');
   }
 
   // 進階設定：每一行即時顯示有沒有在文件裡找到，避免「打了沒反應」
@@ -1507,7 +1463,7 @@ footer{max-width:1440px;margin:0 auto;padding:10px 20px 30px;color:var(--muted);
     const put = (id, items) => { const el = $(id); el.innerHTML = items.length ? `<ul>${items.join('')}</ul>` : ''; };
     put('#stNames', S.opt ? S.opt.names.filter(n => lines('#sNames').some(l => l.startsWith(n.name))).map(n => { const en = S.res && S.res.entities.get('name:' + n.name); return row(n.name, en ? ` → ${escH(en.rep)}` : ''); }) : []);
     put('#stCustom', S.opt ? S.opt.custom.map(c => row(c.word, ` → ${escH(c.rep)}`)) : []);
-    put('#stAllow', lines('#sAllow').map(w => row(w, '（不遮蔽）')));
+    put('#stAllow', []);
   }
   let anaT = 0;
   const analyzeSoon = () => { clearTimeout(anaT); anaT = setTimeout(analyze, 350); };
@@ -1535,7 +1491,7 @@ footer{max-width:1440px;margin:0 auto;padding:10px 20px 30px;color:var(--muted);
     }
   }
   function startDoc(doc) {
-    S.doc = doc; S.sel = null; S.over = new Map(); S.view = 'orig'; S.sheet = 0; S.log = []; S.downloaded = false; S.reviewed = false; S.openGrp = null;
+    S.doc = doc; S.sel = null; S.over = new Map(); S.view = 'orig'; S.sheet = 0; S.log = []; S.downloaded = false; S.reviewed = false; S.reviewPages.clear(); S.openGrp = null;
     S.mode = doc.modes ? doc.modes[0].v : null;
     $('#start').classList.add('hidden'); $('#work').classList.remove('hidden');
     $('#kindChip').textContent = doc.kindLabel;
@@ -1655,9 +1611,8 @@ footer{max-width:1440px;margin:0 auto;padding:10px 20px 30px;color:var(--muted);
     }
     // 縮圖（常含第一頁畫面）
     for (const p of Object.keys(zip.files)) if (/^docProps\/thumbnail\./i.test(p)) zip.file(p, await grayImage(p));
-    if ($('#sImg').value === 'gray') {
-      for (const p of Object.keys(zip.files)) if (/^(word|xl)\/media\//.test(p) && !zip.files[p].dir) zip.file(p, await grayImage(p));
-    }
+    // 2.0：不允許保留 Office 原始圖片像素，避免簽名、印章、證件及標誌外露。
+    for (const p of Object.keys(zip.files)) if (/^(word|xl)\/media\//.test(p) && !zip.files[p].dir) zip.file(p, await grayImage(p));
   }
 
   // ═════════ Word ═════════
@@ -1669,7 +1624,7 @@ footer{max-width:1440px;margin:0 auto;padding:10px 20px 30px;color:var(--muted);
       const parts = Object.keys(zip.files).filter(p => /^word\/(document|header\d*|footer\d*|footnotes|endnotes|comments(Extended)?)\.xml$/.test(p))
         .sort((a, b) => (a === 'word/document.xml' ? -1 : b === 'word/document.xml' ? 1 : a.localeCompare(b)));
       const xmls = {}, groups = [], segments = [], paras = [];
-      let imgs = 0, tracked = 0, comments = 0;
+      let imgs = 0, tracked = 0, comments = 0, hiddenTextRuns = 0;
       for (const p of parts) {
         const d = parseXml(await zip.file(p).async('string'));
         xmls[p] = d;
@@ -1684,6 +1639,7 @@ footer{max-width:1440px;margin:0 auto;padding:10px 20px 30px;color:var(--muted);
           paras.push({ part: p, seg: segments.length });
           segments.push(text);
         }
+        hiddenTextRuns += [...d.getElementsByTagNameNS(W_NS, 'vanish')].filter(el => el.parentNode && el.parentNode.localName === 'rPr').length;
         tracked += d.getElementsByTagNameNS(W_NS, 'ins').length + d.getElementsByTagNameNS(W_NS, 'del').length;
         if (/comments\.xml$/.test(p)) comments += d.getElementsByTagNameNS(W_NS, 'comment').length;
       }
@@ -1691,14 +1647,16 @@ footer{max-width:1440px;margin:0 auto;padding:10px 20px 30px;color:var(--muted);
       const charts = await loadCharts(zip, segments, groups);
       charts.segs.forEach(seg => paras.push({ part: 'chart', seg }));
       const warns = [];
+      const unsupportedEmbeds = embedList(zip).filter(p => !/\.xlsx$/i.test(p));
       if (Object.keys(charts.docs).length) warns.push({ t: `文件含 ${Object.keys(charts.docs).length} 個圖表，圖表裡的文字（類別、標題）也會一起處理。` });
       embedWarns(zip, warns);
-      if (imgs) warns.push({ t: `文件內有 ${imgs} 張圖片（可能是照片、簽名或證件）。預設會換成灰色方塊，可在「設定」更改。` });
+      if (imgs) warns.push({ t: `文件內有 ${imgs} 張圖片（可能是照片、簽名或證件）。輸出時一律換成灰色方塊，避免簽名、印章或證件照片留在檔案中。` });
       if (tracked) warns.push({ t: `文件含「追蹤修訂」紀錄 ${tracked} 處，刪除過的文字也會一起處理；審閱者姓名會改成「審閱者」。建議原檔先「接受所有修訂」。` });
+      if (hiddenTextRuns) warns.push({ bad: true, t: `文件含 ${hiddenTextRuns} 處 Word 隱藏文字格式。請先在 Word 顯示並檢查隱藏文字，確認後再另存新檔重新上傳。` });
       if (comments) warns.push({ t: `文件含 ${comments} 則註解，內容會一起處理，作者姓名會移除。` });
       const PART_LABEL = p => /header/.test(p) ? '頁首' : /footer/.test(p) ? '頁尾' : /footnotes/.test(p) ? '註腳' : /endnotes/.test(p) ? '章節附註' : /comments/.test(p) ? '註解' : p === 'chart' ? '圖表' : '';
       const d = {
-        kind: 'docx', kindLabel: 'Word', name: file.name, segments, warns, file,
+        kind: 'docx', kindLabel: 'Word', name: file.name, segments, warns, file, securityBlockers: [...(hiddenTextRuns ? [`隱藏文字格式：${hiddenTextRuns} 處`] : []), ...(unsupportedEmbeds.length ? [`未支援的內嵌物件：${unsupportedEmbeds.length} 個`] : [])],
         renderPreview(view) {
           let h = '', last = '';
           for (const pr of paras) {
@@ -1880,13 +1838,17 @@ footer{max-width:1440px;margin:0 auto;padding:10px 20px 30px;color:var(--muted);
       const d1904 = [...wb.getElementsByTagNameNS(S_NS, 'workbookPr')].some(e => /^(1|true)$/.test(e.getAttribute('date1904') || ''));
       const rels = parseXml(await zip.file('xl/_rels/workbook.xml.rels').async('string'));
       const relMap = {}; for (const r of rels.getElementsByTagName('Relationship')) relMap[r.getAttribute('Id')] = r.getAttribute('Target');
-      const sheets = [];
+      const sheets = [], hiddenDimensions = [];
+      const hiddenSheets = [...wb.getElementsByTagNameNS(S_NS, 'sheet')].filter(el => el.getAttribute('state') && el.getAttribute('state') !== 'visible').map(el => el.getAttribute('name') || '未命名工作表');
       for (const sEl of wb.getElementsByTagNameNS(S_NS, 'sheet')) {
         const rid = sEl.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
         let tgt = relMap[rid]; if (!tgt) continue;
         const path = tgt.startsWith('/') ? tgt.slice(1) : 'xl/' + tgt.replace(/^\.\//, '');
         if (!zip.file(path)) continue;
         const d = parseXml(await zip.file(path).async('string'));
+        const hiddenRows = [...d.getElementsByTagNameNS(S_NS, 'row')].filter(el => /^(1|true)$/.test(el.getAttribute('hidden') || '')).map(el => el.getAttribute('r') || '?');
+        const hiddenCols = [...d.getElementsByTagNameNS(S_NS, 'col')].filter(el => /^(1|true)$/.test(el.getAttribute('hidden') || '')).map(el => `${el.getAttribute('min') || '?'}-${el.getAttribute('max') || '?'}`);
+        if (hiddenRows.length || hiddenCols.length) hiddenDimensions.push({ sheet: sEl.getAttribute('name') || '未命名工作表', rows: hiddenRows.length, cols: hiddenCols.length });
         const rows = [];
         for (const c of d.getElementsByTagNameNS(S_NS, 'c')) {
           const ref = c.getAttribute('r'); if (!ref) continue;
@@ -1921,12 +1883,17 @@ footer{max-width:1440px;margin:0 auto;padding:10px 20px 30px;color:var(--muted);
       const warns = [];
       if (Object.keys(charts.docs).length) warns.push({ t: `檔案含 ${Object.keys(charts.docs).length} 個圖表，圖表裡暫存的文字（類別、標題）也會一起處理。` });
       embedWarns(zip, warns);
-      if (Object.keys(zip.files).some(p => /^xl\/pivotCache\//.test(p))) warns.push({ bad: true, t: '這個檔案含「樞紐分析」快取，裡面可能保有原始資料的副本。建議在 Excel 先刪除樞紐分析表，或輸出成 CSV。' });
-      if (Object.keys(zip.files).some(p => /^xl\/externalLinks\//.test(p))) warns.push({ t: '檔案有連結到其他活頁簿，連結的暫存值可能含個資，建議先「中斷連結」。' });
+      const hasPivotCache = Object.keys(zip.files).some(p => /^xl\/pivotCache\//.test(p));
+      if (hasPivotCache) warns.push({ bad: true, t: '這個檔案含「樞紐分析」快取，裡面可能保有原始資料的副本。請先在 Excel 移除樞紐分析表或另存成不含快取的檔案，再重新上傳。' });
+      if (hiddenSheets.length) warns.push({ bad: true, t: `活頁簿含 ${hiddenSheets.length} 張隱藏工作表（${hiddenSheets.join('、')}），可能含未顯示的個資。為避免漏遮，請先在 Excel 取消隱藏並逐張檢查後重新上傳。` });
+      if (hiddenDimensions.length) warns.push({ bad: true, t: `活頁簿含隱藏列或欄：${hiddenDimensions.map(x => `${x.sheet}（隱藏列 ${x.rows}、隱藏欄 ${x.cols}）`).join('；')}。請先取消隱藏並檢查內容，再重新上傳。` });
+      const unsupportedEmbeds = embedList(zip).filter(p => !/\.xlsx$/i.test(p));
+      const hasExternalLinks = Object.keys(zip.files).some(p => /^xl\/externalLinks\//.test(p));
+      if (hasExternalLinks) warns.push({ bad: true, t: '檔案連結到其他活頁簿，連結快取可能含個資。請先在 Excel 中斷外部連結並重新上傳。' });
       const media = Object.keys(zip.files).filter(p => /^xl\/media\//.test(p)).length;
-      if (media) warns.push({ t: `檔案內有 ${media} 張圖片，預設會換成灰色方塊。` });
+      if (media) warns.push({ t: `檔案內有 ${media} 張圖片，輸出時一律換成灰色方塊。` });
       const doc = {
-        kind: 'xlsx', kindLabel: 'Excel', name: file.name, segments, sheets, d1904, warns,
+        kind: 'xlsx', kindLabel: 'Excel', name: file.name, segments, sheets, d1904, warns, securityBlockers: [...(hiddenSheets.length ? [`隱藏工作表：${hiddenSheets.join('、')}`] : []), ...hiddenDimensions.map(x => `隱藏列／欄：${x.sheet}`), ...(hasPivotCache ? ['樞紐分析快取'] : []), ...(hasExternalLinks ? ['外部活頁簿連結'] : []), ...(unsupportedEmbeds.length ? [`未支援的內嵌物件：${unsupportedEmbeds.length} 個`] : [])],
         outputs: [{ v: 'xlsx', label: 'Excel（保留格式）' }, { v: 'csv', label: 'CSV（目前工作表）' }],
         async export(fmt) {
           if (fmt === 'csv') return csvExport(doc, doc.sheets[S.sheet] || doc.sheets[0]);
@@ -2292,9 +2259,9 @@ footer{max-width:1440px;margin:0 auto;padding:10px 20px 30px;color:var(--muted);
           h += `<div class="box ${b.manual ? 'manual ' : ''}${b.on ? 'on' : 'off'}${sel ? ' sel' : ''}${extra ? extra : `" style="${pos}`}" data-key="${b.key}" title="${escH(sel ? '' : b.title + '（點一下選取，可調整大小）')}">` + inner +
             (sel ? '<i class="hd" data-h="nw"></i><i class="hd" data-h="ne"></i><i class="hd" data-h="sw"></i><i class="hd" data-h="se"></i>' : '') + '</div>';
           if (sel) h += `<div class="boxbar" style="left:${b.x / pg.pxW * 100}%;top:${b.y / pg.pxH * 100}%">` +
-            `<button type="button" data-act="toggle">${b.on ? '取消遮蓋' : '恢復遮蓋'}</button>` +
+            `<button type="button" data-act="toggle" disabled>${b.manual ? '手動遮蔽已固定' : '安全遮蔽已固定'}</button>` +
             (b.adjusted ? '<button type="button" data-act="reset">還原大小</button>' : '') +
-            (b.manual ? '<button type="button" data-act="del">刪除</button>' : '') + '<button type="button" data-act="close" aria-label="完成">完成</button></div>';
+            '<button type="button" data-act="close" aria-label="完成">完成</button></div>';
         }
         h += '</div></div>';
       });
@@ -2346,7 +2313,7 @@ footer{max-width:1440px;margin:0 auto;padding:10px 20px 30px;color:var(--muted);
     for (const [srcK, [seg, bxs]] of srcs.entries()) {
     const spans = (S.res && S.res.spans[seg]) || [];
     const text = S.doc.segments[seg];
-    const resolved = new Map(Deid.resolve(text, spans, () => true).map(x => [x.s, x.rep]));   // 「個案王小美」→「個案A」去重
+    const resolved = new Map(Deid.resolve(text, spans, () => true).map(x => [x.s, x.rep]));   // 所有敏感實體固定替換為【已遮蔽】
     for (const r of spans) {
       const en = S.res.entities.get(r.id); if (!en) continue;
       const on = isOn(r.id);
@@ -2435,7 +2402,7 @@ footer{max-width:1440px;margin:0 auto;padding:10px 20px 30px;color:var(--muted);
     }
     return keep.sort((a, b) => (a.y - b.y) || (a.x - b.x));
   }
-  // 替換文字要寫在哪裡：每個原本文字的位置各寫一個代號，字高跟原本的字差不多；沒有對應文字（欄位整塊、手動框）就在中間寫【已遮蔽】
+  // 遮蔽標記放置位置：有對應文字時覆蓋原文字區；欄位整塊或手動框則置中顯示【已遮蔽】
   function labelPlan(g, b, pg) {
     const lineH = pg.charH || (pg.charH = (() => { const hs = (pg.boxes || []).filter(Boolean).map(x => x.h).sort((a, c) => a - c); return hs.length ? hs[Math.floor(hs.length / 2)] : 24; })());
     const items = [];
@@ -2502,6 +2469,11 @@ footer{max-width:1440px;margin:0 auto;padding:10px 20px 30px;color:var(--muted);
       const data = new Uint8Array(await file.arrayBuffer());
       const pdf = await lib.getDocument({ data, isEvalSupported: false, CMapReaderFactory: CMapFactory, cMapUrl: 'cmaps/', cMapPacked: true, useSystemFonts: true, disableAutoFetch: true, enableXfa: false }).promise;
       const pages = []; let ocrN = 0, minConf = 100;
+      // 2.0：檢查原始 PDF 的附件與文件層級互動內容；黑框輸出只重建頁面影像，不沿用原始物件。
+      const pdfAttachments = await pdf.getAttachments().catch(() => null);
+      const pdfJavaScript = await pdf.getJavaScript().catch(() => null);
+      const pdfOutline = await pdf.getOutline().catch(() => null);
+      const pdfMetadata = await pdf.getMetadata().catch(() => null);
       const n = pdf.numPages;
       if (n > 60 && !confirm(`這份 PDF 有 ${n} 頁，處理可能需要較久時間、佔用較多記憶體。要繼續嗎？`)) throw new Error('已取消');
       for (let k = 1; k <= n; k++) {
@@ -2515,7 +2487,7 @@ footer{max-width:1440px;margin:0 auto;padding:10px 20px 30px;color:var(--muted);
         // 不依賴 requestAnimationFrame（分頁在背景時會暫停）
         const raf = window.requestAnimationFrame; window.requestAnimationFrame = cb => setTimeout(cb, 0);
         try { await page.render({ canvasContext: g, viewport: vp }).promise; } finally { window.requestAnimationFrame = raf; }
-        let text = '', boxes = [], ocr = false, fields = [], alts = [], pmask = null;
+        let text = '', boxes = [], ocr = false, fields = [], alts = [], pmask = null, pageConf = 100;
         if (!forceOCR) {
           const tc = await page.getTextContent();
           let lastY = null, lastEnd = null;
@@ -2538,11 +2510,11 @@ footer{max-width:1440px;margin:0 auto;padding:10px 20px 30px;color:var(--muted);
         if (text.replace(/\s/g, '').length < 15) {
           // 掃描頁 → 文字辨識
           const o = await runOCR(c, (t, f) => progress(t || `文字辨識 第 ${k} / ${n} 頁…`, ((k - 1) + (f || 0)) / n, '中文辨識在本機進行，需要一點時間'));
-          ({ text, boxes } = o); alts = o.alts; pmask = o.mask; ocr = true; ocrN++; fields = o.fields; minConf = Math.min(minConf, o.conf);
+          ({ text, boxes } = o); alts = o.alts; pmask = o.mask; ocr = true; ocrN++; fields = o.fields; pageConf = o.conf; minConf = Math.min(minConf, pageConf);
         }
         const blob = await canvasToBlob(c, 'image/jpeg', 0.9);
         const url = URL.createObjectURL(blob); S.urls.push(url);
-        pages.push({ text, boxes, ocr, fields, alts, mask: pmask, url, pxW: c.width, pxH: c.height, ptW: vp0.width, ptH: vp0.height, manual: [] });
+        pages.push({ text, boxes, ocr, fields, alts, mask: pmask, conf: pageConf, url, pxW: c.width, pxH: c.height, ptW: vp0.width, ptH: vp0.height, manual: [] });
         c.width = c.height = 1; page.cleanup();
       }
       await pdf.destroy();
@@ -2551,6 +2523,12 @@ footer{max-width:1440px;margin:0 auto;padding:10px 20px 30px;color:var(--muted);
         ? { bad: true, t: `有 ${ocrN} 頁是掃描影像，而且辨識品質偏低（${Math.round(minConf)} 分）。自動遮蓋可能漏掉很多，請在黑框版逐一檢查，把姓名、電話、地址、簽名等欄位用拖曳方式補遮。` }
         : { t: `有 ${ocrN} 頁是掃描影像，已用文字辨識（OCR）讀取，並依「姓名、電話、地址、簽名」等欄位名稱把填寫區整塊遮住。辨識仍可能有遺漏，請仔細檢查黑框版。` });
       doc.warns.push({ t: '黑框版會把每一頁轉成圖片，原本的文字層不會保留（避免黑框底下還能複製出原文）。', soft: true });
+      const attachmentNames = pdfAttachments ? Object.keys(pdfAttachments) : [];
+      if (attachmentNames.length) doc.warns.push({ t: `原始 PDF 含 ${attachmentNames.length} 個附件；重新產生的黑框 PDF 不會帶入原始附件。請確認附件是否需另行安全處理。` });
+      doc.reviewPageRequired = pages.map((pg, i) => ({ page: i + 1, reason: !pg.text.trim() ? '沒有辨識到文字；檢查簽名、印章、標誌及圖片並手動補遮' : pg.ocr && (pg.conf || 0) < 70 ? 'OCR 信心偏低；檢查手寫內容、簽名、印章及標誌並手動補遮' : pg.ocr ? '掃描影像頁；檢查手寫內容、簽名、印章及標誌並手動補遮' : '檢查頁首頁尾、簽名、印章、機構標誌及圖像中的個資' }));
+      if (pdfJavaScript && pdfJavaScript.length) doc.warns.push({ t: '原始 PDF 含文件層級 JavaScript；新輸出只重建頁面影像，不會保留原始 JavaScript。' });
+      if (pdfOutline && pdfOutline.length) doc.warns.push({ t: '原始 PDF 含書籤／大綱；重新產生的黑框 PDF 不會保留原始書籤。' });
+      if (pdfMetadata && pdfMetadata.info) doc.warns.push({ t: '已檢查原始 PDF 文件中繼資料；黑框輸出由新文件重新產生，不沿用原始作者及標題欄位。' });
       doc.allOCR = !!forceOCR;
       return doc;
     }
@@ -2568,11 +2546,12 @@ footer{max-width:1440px;margin:0 auto;padding:10px 20px 30px;color:var(--muted);
       const o = await runOCR(c, (t, f) => progress(t || '文字辨識中…', 0.15 + 0.85 * (f || 0), '中文辨識在本機進行，需要一點時間'));
       const { text, boxes, fields, alts, mask } = o;
       const blob = await canvasToBlob(c, 'image/png'); const url = URL.createObjectURL(blob); S.urls.push(url);
-      const pages = [{ text, boxes, ocr: true, fields, alts, mask, url, pxW: c.width, pxH: c.height, ptW: c.width * 0.75, ptH: c.height * 0.75, manual: [] }];
+      const pages = [{ text, boxes, ocr: true, fields, alts, mask, conf: o.conf, url, pxW: c.width, pxH: c.height, ptW: c.width * 0.75, ptH: c.height * 0.75, manual: [] }];
       const doc = visualDoc({ kind: 'image', kindLabel: '圖片', name: file.name, pages, isPng: /png/i.test(file.type) });
       doc.warns.push(o.conf < 70
         ? { bad: true, t: `這張圖片的文字辨識品質偏低（${Math.round(o.conf)} 分，常見於手寫或斜拍）。自動遮蓋可能漏掉很多：請在黑框版逐一檢查，把姓名、電話、地址、簽名等用拖曳方式補遮。` }
         : { t: '圖片已用文字辨識（OCR）讀取，並依欄位名稱把填寫區整塊遮住；仍可能有遺漏，請仔細檢查，並用拖曳方式補遮簽名、照片、手寫字。' });
+      doc.reviewPageRequired = pages.map((pg, i) => ({ page: i + 1, reason: !pg.text.trim() ? '沒有辨識到文字，請逐頁目視檢查並手動補遮' : (pg.conf || 0) < 70 ? 'OCR 信心偏低，請逐頁目視檢查並手動補遮' : '圖片含掃描內容，請目視檢查手寫字、簽名、印章與照片' }));
       doc.warns.push({ t: '輸出的圖片會重新繪製，原圖的拍攝地點（GPS）等隱藏資訊會一併移除。', soft: true });
       return doc;
     }
@@ -2640,7 +2619,7 @@ footer{max-width:1440px;margin:0 auto;padding:10px 20px 30px;color:var(--muted);
   function renderHowto() {
     const vis = (S.doc.kind === 'pdf' || S.doc.kind === 'image') && S.mode === 'visual';
     const tips = vis
-      ? '<span class="tip">👆 <b>點黑框</b>：選取後可拖曳角落調整大小、移動，或取消遮蓋</span><span class="tip">✋ <b>在空白處拖曳</b>：補一個黑框（簽名、照片、印章）</span>'
+      ? '<span class="tip">👆 <b>點黑框</b>：選取後可拖曳角落調整大小或移動；手動遮蔽框不可取消</span><span class="tip">✋ <b>在空白處拖曳</b>：補一個黑框（簽名、照片、印章）</span>'
       : S.doc.sheets
         ? '<span class="tip">👆 <b>點彩色字</b>：取消／恢復</span><span class="tip">📋 <b>欄位上方選單</b>：整欄指定個資類型</span>'
         : '<span class="tip">👆 <b>點彩色字</b>：取消／恢復遮蔽</span><span class="tip">🖱 <b>選取文字</b>：補上漏掉的</span>';
@@ -2720,14 +2699,14 @@ footer{max-width:1440px;margin:0 auto;padding:10px 20px 30px;color:var(--muted);
         if (q && q.length) { si = q.shift(); last.set(k, si); } else if (last.has(k)) si = last.get(k); else continue;
         markPara(p, si, view);
       }
-      if (view === 'after' && $('#sImg').value === 'gray') box.querySelectorAll('img').forEach(im => { im.src = grayDataURL(); im.style.objectFit = 'fill'; });
+      if (view === 'after') box.querySelectorAll('img').forEach(im => { im.src = grayDataURL(); im.style.objectFit = 'fill'; });
       pv.innerHTML = ''; pv.appendChild(box);
       const sec = box.querySelector('section.docx');
       if (sec) { const w = sec.getBoundingClientRect().width + 40; box.style.zoom = Math.min(1, (pv.clientWidth - 8) / w).toFixed(3); }
       return true;
     };
   }
-  // 把一個段落裡第 s～e 個字（segment 座標）包成標記或換成代號
+  // 把一個段落裡第 s～e 個字（segment 座標）包成遮蔽標記
   function markPara(p, si, view) {
     const text = S.doc.segments[si];
     const nodes = []; const tw = document.createTreeWalker(p, NodeFilter.SHOW_TEXT); let n;
@@ -2814,15 +2793,15 @@ footer{max-width:1440px;margin:0 auto;padding:10px 20px 30px;color:var(--muted);
     let h = '';
     lines('#sNames').forEach(l => { const m = /^(.+?)[\s=＝,，、]+(個案|家屬|看護|人員|關係人)$/.exec(l); h += `<span class="rule k-name">${escH(m ? m[1] : l)}<small>${m ? m[2] : '人名'}</small><button type="button" data-rm="#sNames" data-line="${escH(l)}" aria-label="移除">×</button></span>`; });
     lines('#sCustom').forEach(l => { const kv = l.split(/[=＝]/); h += `<span class="rule k-custom">${escH(kv[0])}${kv[1] ? ` → ${escH(kv[1])}` : ''}<small>其他</small><button type="button" data-rm="#sCustom" data-line="${escH(l)}" aria-label="移除">×</button></span>`; });
-    lines('#sAllow').forEach(l => { h += `<span class="rule allow">不遮蔽：${escH(l)}<button type="button" data-rm="#sAllow" data-line="${escH(l)}" aria-label="移除">×</button></span>`; });
+
     $('#rules').innerHTML = h;
   }
   function renderList() {
-    const ents = [...S.res.entities.values()].filter(e => e.conf !== 'suggest' || S.over.has(e.id));
+    const ents = [...S.res.entities.values()];
     if (!ents.length) { $('#listPane').innerHTML = '<div class="lhead"><h3>已找到的個資</h3></div><p class="note">目前沒有。</p>'; return; }
     const openSet = S.openGrp || (S.openGrp = new Set(['name']));
-    let h = `<div class="lhead"><h3>已找到的個資</h3><span class="n note" style="margin:0">取消勾選＝不遮蔽</span></div>`;
-    if (ents.some(e => e.cat === 'name')) h += `<div class="naming"><div class="nm-h">人名替換成</div><div class="seg" id="nameSeg" role="group" aria-label="人名替換方式"><button type="button" data-nm="code" class="${S.nameMode === 'code' ? 'on' : ''}">代號：個案A、家屬B</button><button type="button" data-nm="mask" class="${S.nameMode === 'mask' ? 'on' : ''}">部分遮蔽：王○明</button></div><p class="note">${S.nameMode === 'mask' ? '⚠️ 保留姓氏和最後一字，熟人比較容易認出來；對外發表建議用代號。' : '個案報告、共學討論建議用代號。'}點人名右邊的 <b>✎</b> 可以改成你要的稱呼，例如「A 阿嬤」。</p></div>`;
+    let h = `<div class="lhead"><h3>已找到的個資</h3><span class="n note" style="margin:0">敏感資料一律遮蔽</span></div>`;
+    if (ents.some(e => e.cat === 'name')) h += `<div class="naming"><div class="nm-h">姓名遮蔽原則</div><p class="note">所有姓名及稱謂統一替換為【已遮蔽】，不產生個案代號，也不保留姓氏或姓名片段。</p></div>`;
     for (const cat of CAT_ORDER) {
       const list = ents.filter(e => e.cat === cat);
       if (!list.length) continue;
@@ -2831,8 +2810,8 @@ footer{max-width:1440px;margin:0 auto;padding:10px 20px 30px;color:var(--muted);
       h += `<details class="grp k-${info.color}" data-cat="${cat}" ${openSet.has(cat) ? 'open' : ''}><summary><span class="dot"></span>${info.label}<span class="cnt">${onN}／${list.length}</span></summary>` +
         list.map(e => {
           const o = isOn(e.id);
-          const ed = e.cat !== 'field';
-          const custom = S.repOver.has(e.id);
+          const ed = false;
+          const custom = false;
           return `<label class="ent ${o ? '' : 'off'}" data-id="${escH(e.id)}"><input type="checkbox" ${o ? 'checked' : ''}><span class="o">${escH(e.original)}<span class="arrow">→</span><span class="rep${custom ? ' custom' : ''}">${escH(e.rep || '（清空）')}</span> <span class="n">${e.count} 處</span></span>${ed ? `<button type="button" class="repedit" data-id="${escH(e.id)}" title="改成你要的替換文字" aria-label="修改「${escH(e.original)}」的替換文字">✎ 改</button>` : ''}<button type="button" class="go" data-go="${escH(e.id)}">看位置</button></label>`;
         }).join('') + '</details>';
     }
@@ -2847,11 +2826,8 @@ footer{max-width:1440px;margin:0 auto;padding:10px 20px 30px;color:var(--muted);
     return S.doc.outputs;
   }
   function safeName() {
-    const known = [...S.res.entities.values()].filter(e => e.fullName).map(e => ({ word: e.fullName, rep: e.rep }));
-    const r = Deid.analyze([baseOf(S.doc.name)], Object.assign({}, S.opt, { custom: known.concat(S.opt.custom) }));
-    let b = Deid.render(baseOf(S.doc.name), r.spans[0], () => true);
-    b = b.replace(/[\\/:*?"<>|]/g, '_').trim() || '文件';
-    return b + '_去識別化';
+    // 檔名可能含病人姓名、機構或案號；不嘗試猜測，統一使用中性名稱。
+    return '去識別化文件';
   }
   function renderExport() {
     const outs = outputsFor();
@@ -2865,9 +2841,11 @@ footer{max-width:1440px;margin:0 auto;padding:10px 20px 30px;color:var(--muted);
         <label class="f">格式<select id="outFmt">${outs.map(o => `<option value="${o.v}" ${o.v === cur ? 'selected' : ''}>${o.label}</option>`).join('')}</select></label>
         <label class="f">檔名（已去除個資）<input type="text" id="outName" value="${escH(S.outName || safeName())}"></label>
       </div>
+      ${S.doc.reviewPageRequired && S.doc.reviewPageRequired.length ? `<div class="check"><b>需要逐頁複核的頁面</b>${S.doc.reviewPageRequired.map(x => `<label class="ci"><input type="checkbox" data-review-page="${x.page}" ${S.reviewPages.has(x.page) ? 'checked' : ''}><span>第 ${x.page} 頁：${escH(x.reason)}</span></label>`).join('')}</div>` : ''}
       <div class="check">
+         <div class="ci todo"><span class="ico">!</span><span>重要：請逐頁目視檢查手寫簽名、簽名章、印章、校徽、院徽、頁首頁尾及圖片中的個資；OCR 無法保證辨識完整。</span></div>
         <div class="ci ${pend ? 'todo' : 'ok'}" id="ciPend"><span class="ico">${pend ? '!' : '✓'}</span><span>${pend ? `還有 <b>${pend}</b> 項待判斷（上方黃色卡片）` : '待判斷的項目都處理好了'}</span></div>
-        <label class="ci" id="ciRev"><input type="checkbox" id="ckRev" ${S.reviewed ? 'checked' : ''}><span>我已從頭到尾看過左邊的標記，了解自動偵測可能有遺漏</span></label>
+        <label class="ci" id="ciRev"><input type="checkbox" id="ckRev" ${S.reviewed ? 'checked' : ''}><span>我已逐頁檢查文件及圖片，包含簽名、印章、標誌與頁首頁尾，並了解自動偵測可能有遺漏</span></label>
       </div>
       <div class="dlmsg" id="dlMsg"></div>
       <div class="row"><button class="btn ${ready ? 'primary' : 'waiting'} lg" id="btnDl" type="button" style="flex:2">⬇ 下載</button>${canCopy ? `<button class="btn" id="btnCopy" type="button">複製文字</button>` : ''}${canCopyImg ? `<button class="btn" id="btnCopyImg" type="button">複製圖片</button>` : ''}</div>
@@ -2877,6 +2855,15 @@ footer{max-width:1440px;margin:0 auto;padding:10px 20px 30px;color:var(--muted);
   function gate() {
     const pend = pendingList();
     const msg = $('#dlMsg');
+    if (S.doc && S.doc.reviewPageRequired && S.doc.reviewPageRequired.some(x => !S.reviewPages.has(x.page))) {
+      const missing = S.doc.reviewPageRequired.filter(x => !S.reviewPages.has(x.page)).map(x => x.page);
+      msg.textContent = `尚有第 ${missing.join('、')} 頁未完成逐頁複核；請逐頁查看並勾選。`;
+      return false;
+    }
+    if (S.doc && S.doc.securityBlockers && S.doc.securityBlockers.length) {
+      msg.textContent = '目前檔案含未完成安全檢查的隱藏內容，請先在原始檔取消隱藏並檢查，再重新上傳。';
+      return false;
+    }
     if (pend.length) {
       msg.textContent = `還有 ${pend.length} 項需要你判斷，請先回答上方的黃色卡片。`;
       const c = $('#sumPane .qcard');
@@ -2899,15 +2886,17 @@ footer{max-width:1440px;margin:0 auto;padding:10px 20px 30px;color:var(--muted);
     else toast('這一項在目前的檢視中看不到');
   }
   function toggleEnt(id, val, quiet) {
+    const en = S.res && S.res.entities.get(id);
+    if (en) { S.over.set(id, true); if (!quiet) toast('2.0 採全數遮蔽原則，不能取消敏感資料遮蔽。'); renderPreview(); renderSide(); return; }
     const was = isOn(id);
-    const v = val == null ? !was : val;
+    const v = true;
     S.over.set(id, v);
     // 黑框版：含這一項的黑框整塊跟著切換
     if (S.doc && S.doc.pages) for (const pg of S.doc.pages) for (const b of pageBoxes(pg)) if (b.ids && b.ids.includes(id)) pg.regionOn[b.key] = v;
     renderPreview(); renderSide();
     if (!quiet) {
       const en = S.res.entities.get(id);
-      toast(`${v ? '已遮蔽' : '已取消遮蔽'}「${en.original}」${en.count > 1 ? `（全文 ${en.count} 處）` : ''}`, { undo: () => toggleEnt(id, was, true) });
+      toast(`${v ? '已遮蔽' : '仍維持遮蔽'}「${en.original}」${en.count > 1 ? `（全文 ${en.count} 處）` : ''}`, { undo: () => toggleEnt(id, was, true) });
     }
   }
   function appendLine(id, line) { const ta = $(id); const ls = ta.value.split('\n').map(s => s.trim()).filter(Boolean); if (!ls.includes(line)) ls.push(line); ta.value = ls.join('\n'); }
@@ -2915,20 +2904,15 @@ footer{max-width:1440px;margin:0 auto;padding:10px 20px 30px;color:var(--muted);
   function codeOf(name) { const e = S.res && S.res.entities.get('name:' + name); return e ? e.rep : ''; }
   function addName(name, role, rep) {
     appendLine('#sNames', name + (role ? ' ' + role : ''));
-    if (rep) S.repOver.set('name:' + name, rep);
     analyze();
     const c = codeOf(name);
-    toast(`已加入「${name}」${c ? `→ ${c}` : ''}，全文同樣的字都會替換`, { undo: () => { removeLine('#sNames', name + (role ? ' ' + role : '')); analyze(); } });
+    toast(`已加入姓名遮蔽規則，全文同樣的字都會替換為【已遮蔽】`, { undo: () => { removeLine('#sNames', name + (role ? ' ' + role : '')); analyze(); } });
     return c;
   }
   function addCustom(word, rep) {
-    const line = rep ? `${word}=${rep}` : word;
+    const line = word;
     appendLine('#sCustom', line); analyze();
-    toast(`已加入「${word}」${rep ? `→「${rep}」` : ''}，全文同樣的字都會${rep ? '替換' : '遮蔽'}`, { undo: () => { removeLine('#sCustom', line); analyze(); } });
-  }
-  function addAllow(word) {
-    appendLine('#sAllow', word); analyze();
-    toast(`「${word}」不會被遮蔽`, { undo: () => { removeLine('#sAllow', word); analyze(); } });
+    toast(`已加入自訂敏感詞，全文同樣的字都會替換為【已遮蔽】`, { undo: () => { removeLine('#sCustom', line); analyze(); } });
   }
 
   // ⌘V／Ctrl+V 直接貼上截圖（或從 Finder／檔案總管複製的檔案）
@@ -2944,13 +2928,13 @@ footer{max-width:1440px;margin:0 auto;padding:10px 20px 30px;color:var(--muted);
     if (S.doc) toast('已改用剛貼上的' + (/^image\//.test(f.type) ? '截圖' : '檔案'));
     openFile(file);
   });
-  $('#fileIn').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) openFile(f); });
+  $('#fileIn').addEventListener('change', e => { const files = [...e.target.files]; e.target.value = ''; if (files.length > 1) { alert('目前版本尚未完成多檔批次處理，因此這次不會開啟任何檔案。請一次選取一個檔案，避免漏檔或誤以為已全部處理。'); return; } if (files[0]) openFile(files[0]); });
   const drop = $('#drop');
   ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
   ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
-  drop.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) openFile(f); });
+  drop.addEventListener('drop', e => { const files = [...(e.dataTransfer.files || [])]; if (files.length > 1) { alert('目前尚未支援多檔批次處理，這次不會開啟任何檔案。請一次拖入一個檔案。'); return; } if (files[0]) openFile(files[0]); });
   document.addEventListener('dragover', e => e.preventDefault());
-  document.addEventListener('drop', e => { e.preventDefault(); if (e.target.closest && e.target.closest('#drop')) return; const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) openFile(f); });
+  document.addEventListener('drop', e => { e.preventDefault(); if (e.target.closest && e.target.closest('#drop')) return; const files = [...((e.dataTransfer && e.dataTransfer.files) || [])]; if (files.length > 1) { alert('目前尚未支援多檔批次處理，這次不會開啟任何檔案。請一次拖入一個檔案。'); return; } if (files[0]) openFile(files[0]); });
 
   $('#btnPaste').addEventListener('click', () => { const t = $('#pasteIn').value; if (!t.trim()) { toast('請先貼上文字'); $('#pasteIn').focus(); return; } startDoc(Txt.fromText(t)); $('#pasteIn').value = ''; });
   $('#btnSample').addEventListener('click', () => {
@@ -2982,11 +2966,10 @@ footer{max-width:1440px;margin:0 auto;padding:10px 20px 30px;color:var(--muted);
     const r = selBox(); if (!r || !r.b) { S.sel = null; renderPreview(); return; }
     const { pg, b } = r;
     if (act === 'toggle') {
-      if (b.manual) { act = 'del'; }
-      else { const was = b.on; pg.regionOn[b.key] = !was; renderPreview(); renderSide(); toast(was ? '已取消這塊遮蓋' : '已恢復遮蓋', { undo: () => { pg.regionOn[b.key] = was; renderPreview(); renderSide(); } }); return; }
+      toast('2.0 安全原則：遮蔽框不能取消，請重新檢查框選範圍。'); return;
     }
     if (act === 'reset') { const old = pg.adjust[b.key]; delete pg.adjust[b.key]; renderPreview(); toast('已還原成自動判斷的大小', { undo: () => { pg.adjust[b.key] = old; renderPreview(); } }); return; }
-    if (act === 'del') { const [rm] = pg.manual.splice(b.mi, 1); S.sel = null; renderPreview(); renderSide(); toast('已刪除手動黑框', { undo: () => { pg.manual.push(rm); renderPreview(); renderSide(); } }); return; }
+    if (act === 'del') { toast('2.0 安全原則：手動遮蔽框不能刪除，避免誤將簽名或個資露出。'); return; }
     if (act === 'close') { S.sel = null; renderPreview(); }
   }
   document.addEventListener('keydown', e => {
@@ -3029,11 +3012,7 @@ footer{max-width:1440px;margin:0 auto;padding:10px 20px 30px;color:var(--muted);
       renderSide();
       toast(`已遮蔽「${en.original}」${codeOf(en.original) ? ' → ' + codeOf(en.original) : ''}`);
     } else if (n) {
-      const en = S.res.entities.get(n.dataset.no);
-      appendLine('#sAllow', en.original); analyze();
-      S.log.push({ text: en.original, yes: false, line: en.original, list: '#sAllow' });
-      renderSide();
-      toast(`「${en.original}」保留原樣`);
+      toast('2.0 不允許將可能的個資設為保留；請使用人工複核確認是否需要補遮。');
     } else if (u) {
       const l = S.log.splice(+u.dataset.undo, 1)[0];
       if (l.list) { removeLine(l.list, l.line); analyze(); } else { S.over.delete(l.id); renderPreview(); renderSide(); }
@@ -3055,13 +3034,11 @@ footer{max-width:1440px;margin:0 auto;padding:10px 20px 30px;color:var(--muted);
     toast(`已移除「${b.dataset.line.split(/[\s=＝]/)[0]}」`, { undo: () => { appendLine(b.dataset.rm, b.dataset.line); analyze(); } });
   });
   $('#listPane').addEventListener('change', e => { const r = e.target.closest('.ent'); if (r && e.target.type === 'checkbox') toggleEnt(r.dataset.id, e.target.checked); });
-  $('#howto').addEventListener('click', e => { const s = e.target.closest('[data-sty]'); if (s) { if (S.boxStyle !== s.dataset.sty) { S.boxStyle = s.dataset.sty; renderHowto(); renderPreview(); toast(S.boxStyle === 'label' ? '改成「替換文字」：原本的字蓋掉，寫上個案A、【電話】等代號' : '改回黑框'); } return; } const b = e.target.closest('[data-lay]'); if (!b || S.layout === b.dataset.lay) return; S.layout = b.dataset.lay; renderHowto(); renderPreview(); });
+  $('#howto').addEventListener('click', e => { const s = e.target.closest('[data-sty]'); if (s) { if (S.boxStyle !== s.dataset.sty) { S.boxStyle = s.dataset.sty; renderHowto(); renderPreview(); toast(S.boxStyle === 'label' ? '改成遮蔽標記：以【已遮蔽】取代原始內容' : '改回黑框'); } return; } const b = e.target.closest('[data-lay]'); if (!b || S.layout === b.dataset.lay) return; S.layout = b.dataset.lay; renderHowto(); renderPreview(); });
   $('#listPane').addEventListener('click', e => {
     const g = e.target.closest('[data-go]'); if (g) { e.preventDefault(); flashEl(g.dataset.go); return; }
-    const nm = e.target.closest('[data-nm]');
-    if (nm) { if (S.nameMode !== nm.dataset.nm) { S.nameMode = nm.dataset.nm; analyze(); toast(S.nameMode === 'mask' ? '人名改成「王○明」的形式' : '人名改回代號：個案A、家屬B'); } return; }
     const ed = e.target.closest('.repedit');
-    if (ed) { e.preventDefault(); openRepEditor(ed.dataset.id, ed.closest('.ent')); }
+    if (ed) { e.preventDefault(); toast('2.0 不允許自訂替代文字，統一使用【已遮蔽】。'); }
   });
   $('#listPane').addEventListener('toggle', e => { const d = e.target.closest('details[data-cat]'); if (!d) return; S.openGrp = S.openGrp || new Set(); d.open ? S.openGrp.add(d.dataset.cat) : S.openGrp.delete(d.dataset.cat); }, true);
   function labelRole(l) { if (/照服員|居服員|個管|督導|社工|護理|醫|治療師|照專/.test(l)) return '人員'; if (/看護|外看|移工|傭/.test(l)) return '看護'; if (/個案|案主|長者|住民|學員/.test(l)) return '個案'; return '家屬'; }
@@ -3079,8 +3056,8 @@ footer{max-width:1440px;margin:0 auto;padding:10px 20px 30px;color:var(--muted);
     const rc = sel.getRangeAt(0).getBoundingClientRect();
     const one = t.length < 2;
     pop.innerHTML = `<div class="sp-t">把「<b>${escH(t)}</b>」當作：</div>
-      <label class="sp-rep">替換成<input type="text" id="spRep" placeholder="${one ? '例如：某' : '不填＝自動代號（個案A…）'}" autocomplete="off"></label>
-      <div class="sp-g">${one ? '' : `<button type="button" data-a="name-個案">個案</button><button type="button" data-a="name-家屬">家屬</button><button type="button" data-a="name-人員">工作人員<small>照服員、社工、治療師…</small></button><button type="button" data-a="name-看護">看護<small>外籍或自聘看護</small></button><button type="button" data-a="name-關係人" class="wide">其他相關人<small>鄰居、朋友、志工、房東…</small></button>`}<button type="button" data-a="custom" class="wide" style="background:var(--soft)">其他要遮蔽的字<small>地名、機構、店名…</small></button><button type="button" data-a="allow" class="wide">這不是個資，不要遮蔽</button></div>
+      <p class="sp-note">選取內容會直接替換為【已遮蔽】，不建立代號，也不保留自訂替代文字。</p>
+      <div class="sp-g">${one ? '' : `<button type="button" data-a="name-個案">個案</button><button type="button" data-a="name-家屬">家屬</button><button type="button" data-a="name-人員">工作人員<small>照服員、社工、治療師…</small></button><button type="button" data-a="name-看護">看護<small>外籍或自聘看護</small></button><button type="button" data-a="name-關係人" class="wide">其他相關人<small>鄰居、朋友、志工、房東…</small></button>`}<button type="button" data-a="custom" class="wide" style="background:var(--soft)">其他要遮蔽的字<small>地名、機構、店名…</small></button></div>
       ${one ? '<p class="sp-note">只選了一個字：全文所有「' + escH(t) + '」都會被換掉，請確認真的要這樣做。</p>' : ''}`;
     pop.dataset.text = t;
     pop.classList.remove('hidden');
@@ -3088,14 +3065,14 @@ footer{max-width:1440px;margin:0 auto;padding:10px 20px 30px;color:var(--muted);
     pop.style.left = Math.max(8, Math.min(innerWidth - w - 8, rc.left + rc.width / 2 - w / 2)) + 'px';
     pop.style.top = (rc.bottom + 8 + pop.offsetHeight > innerHeight ? rc.top - pop.offsetHeight - 8 : rc.bottom + 8) + 'px';
   }
-  pop.addEventListener('mousedown', e => { if (e.target.id !== 'spRep') e.preventDefault(); });
-  pop.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'spRep') { e.preventDefault(); pop.querySelector('[data-a]').click(); } if (e.key === 'Escape') pop.classList.add('hidden'); });
+  pop.addEventListener('mousedown', e => e.preventDefault());
+  pop.addEventListener('keydown', e => { if (e.key === 'Escape') pop.classList.add('hidden'); });
   pop.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
-    const t = pop.dataset.text, rep = ($('#spRep') || {}).value ? $('#spRep').value.trim() : '';
+    const t = pop.dataset.text, rep = '【已遮蔽】';
     pop.classList.add('hidden'); window.getSelection().removeAllRanges();
     if (b.dataset.a === 'custom') addCustom(t, rep);
-    else if (b.dataset.a === 'allow') addAllow(t);
+    else if (b.dataset.a === 'allow') toast('2.0 不允許將可能的個資設為不遮蔽。');
     else if (t.length < 2) toast('人名至少 2 個字；單一字請用「其他要遮蔽的字」');
     else addName(t, b.dataset.a.slice(5), rep);
   });
@@ -3149,7 +3126,7 @@ footer{max-width:1440px;margin:0 auto;padding:10px 20px 30px;color:var(--muted);
       const box = d.last; d.pg.manual.push(box);
       S.sel = { page: +d.pgEl.dataset.page, key: 'm' + (d.pg.manual.length - 1) };
       renderPreview(); renderSide();
-      toast('已加上黑框，可拖曳角落調整大小', { undo: () => { d.pg.manual.splice(d.pg.manual.indexOf(box), 1); S.sel = null; renderPreview(); renderSide(); } });
+      toast('已加上黑框，可拖曳角落調整大小；為避免誤刪，新增遮蔽框無法復原刪除。');
       return;
     }
     if (!d.moved || !d.last) { renderPreview(); return; }
@@ -3162,6 +3139,7 @@ footer{max-width:1440px;margin:0 auto;padding:10px 20px 30px;color:var(--muted);
   $('#expPane').addEventListener('change', e => {
     if (e.target.id === 'outFmt') S.outFmt = e.target.value;
     if (e.target.id === 'ckRev') { S.reviewed = e.target.checked; renderExport(); setStep(); }
+    if (e.target.matches('[data-review-page]')) { const page = Number(e.target.dataset.reviewPage); if (e.target.checked) S.reviewPages.add(page); else S.reviewPages.delete(page); renderExport(); }
   });
   $('#expPane').addEventListener('input', e => { if (e.target.id === 'outName') S.outName = e.target.value; });
   $('#expPane').addEventListener('click', async e => {
@@ -3171,7 +3149,7 @@ footer{max-width:1440px;margin:0 auto;padding:10px 20px 30px;color:var(--muted);
       try {
         btn.disabled = true; btn.textContent = '產生檔案中…';
         const r = await S.doc.export(S.outFmt);
-        download(r.blob, ($('#outName').value.trim() || '文件_去識別化') + '.' + r.ext);
+        download(r.blob, '去識別化文件.' + r.ext);
         S.downloaded = true; setStep();
         toast('✓ 已下載。請存放在機構規定的位置，原始檔不要上傳雲端。', { ms: 5000 });
       } catch (err) { console.error(err); alert('輸出失敗：' + errText(err)); }
@@ -3200,7 +3178,7 @@ footer{max-width:1440px;margin:0 auto;padding:10px 20px 30px;color:var(--muted);
 
   function clearAll(silent) {
     S.urls.forEach(u => URL.revokeObjectURL(u)); S.urls = [];
-    S.doc = null; S.res = null; S.over = new Map(); S.repOver = new Map(); S.outName = null; S.outFmt = null; S.reviewed = false; S.log = []; S.downloaded = false;
+    S.doc = null; S.res = null; S.over = new Map(); S.outName = null; S.outFmt = null; S.reviewed = false; S.reviewPages.clear(); S.log = []; S.downloaded = false;
     $('#preview').innerHTML = ''; $('#listPane').innerHTML = ''; $('#expPane').innerHTML = ''; $('#warns').innerHTML = ''; $('#sumPane').innerHTML = ''; $('#rules').innerHTML = '';
     if (!silent) {
       ['#sNames', '#sCustom', '#sAllow', '#pasteIn'].forEach(id => { $(id).value = ''; });
@@ -3215,7 +3193,7 @@ footer{max-width:1440px;margin:0 auto;padding:10px 20px 30px;color:var(--muted);
   $('#btnLock').addEventListener('click', () => { $('#testRes').textContent = ''; $('#dlgLock').showModal(); });
 
   // ───────── 回報問題：開 Google 表單（新分頁），只帶入問題類型、檔案類型、版本與瀏覽器，不帶任何檔案內容 ─────────
-  const APP_VER = '2026-11-02';
+  const APP_VER = '2026-12-31';
   const REPORT = { url: 'https://docs.google.com/forms/d/e/1FAIpQLSdA5RtIganAGsrH-JFk-9jec0J3n2y8Zuma5fVTwqoJzLRsXQ/viewform', type: 'entry.1393603095', file: 'entry.1412111892', tech: 'entry.733166479' };   // 表單預填欄位代號（entry.xxx）
   const R_TYPES = ['漏遮：個資沒被找出來', '誤遮：不是個資卻被遮', '下載的檔案打不開或排版跑掉', '照片／掃描檔辨識不好', '按鈕沒反應、操作卡住', '建議新功能', '其他'];
   const R_FILE = { docx: 'Word', xlsx: 'Excel', csv: 'CSV', pdf: 'PDF', image: '照片／掃描檔', text: '貼上文字', txt: '貼上文字' };
