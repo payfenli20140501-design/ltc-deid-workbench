@@ -1,0 +1,37 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const Deid = require('../src/engine.js');
+
+test('render replaces a selected span and preserves surrounding text', () => {
+  const source = '姓名：虛構測試者；電話：0912345678';
+  const spans = [{ s: 3, e: 8, rep: '【已遮蔽】', id: 'fixture-name' }];
+  assert.equal(Deid.render(source, spans, () => true), '姓名：【已遮蔽】；電話：0912345678');
+});
+
+test('render leaves disabled spans unchanged', () => {
+  const source = '機構：虛構測試機構';
+  const spans = [{ s: 3, e: 9, rep: '【已遮蔽】', id: 'fixture-org' }];
+  assert.equal(Deid.render(source, spans, () => false), source);
+});
+
+test('render can redact multiple independent spans', () => {
+  const source = '姓名虛構甲電話0912345678';
+  const spans = [
+    { s: 2, e: 5, rep: '【已遮蔽】', id: 'name' },
+    { s: 7, e: 17, rep: '【已遮蔽】', id: 'phone' }
+  ];
+  const output = Deid.render(source, spans, () => true);
+  assert.equal(output, '姓名【已遮蔽】電話【已遮蔽】');
+  assert.equal(output.includes('虛構甲'), false);
+  assert.equal(output.includes('0912345678'), false);
+});
+
+test('date parser recognizes a Taiwan-style date', () => {
+  assert.ok(Deid.parseDate('2026/12/28'));
+  assert.ok(Deid.parseDate('民國115年12月28日'));
+});
+
+test('age band helper returns a non-empty result for a valid age', () => {
+  assert.ok(Deid.ageBand(67));
+});
