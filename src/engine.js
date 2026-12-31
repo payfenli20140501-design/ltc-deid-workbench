@@ -1,4 +1,4 @@
-/* 長照資料去識別化｜個資偵測引擎
+/* 個資去識別化工作台 2.0｜個資偵測引擎
  * 純本機規則比對：輸入多段文字（segments），輸出每段的標記區間與實體清單。
  * 不使用網路、不儲存任何資料。 */
 (function (root) {
@@ -651,7 +651,7 @@
       return out.sort((a, b) => a.s - b.s);
     });
 
-    // 代號：人員依首次出現排序
+    // 舊版人物代號計算僅保留作為內部關聯判斷；輸出一律直接遮蔽
     const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
     const letterOf = i => i < 26 ? LETTERS[i] : LETTERS[Math.floor(i / 26) - 1] + LETTERS[i % 26];
     const usedPersons = new Set();
@@ -688,7 +688,7 @@
     let day0 = null;
     spansBySeg.forEach(list => list.forEach(c => { if (c.cat === 'date' && c.date && (!day0 || c.date < day0)) day0 = c.date; }));
 
-    // 機構代號
+    // 舊版機構分組僅保留偵測關聯；輸出一律直接遮蔽
     const orgCode = new Map(); const orgCount = { 醫院: 0, 機構: 0 };
     spansBySeg.forEach(list => list.forEach(c => {
       if (c.cat === 'org' && !orgCode.has(c.key)) orgCode.set(c.key, c.orgType + letterOf(orgCount[c.orgType]++));
@@ -711,13 +711,16 @@
         id = 'birth:' + orig; rep = ageBand(c.date, refDate, opt.ageBand);
       } else if (c.cat === 'date') {
         id = 'date:' + orig;
-        if (opt.dateMode === 'keep') { return null; }
+        // 2.0 不保留原始日期，一律在下方統一遮蔽。
         rep = opt.dateMode === 'yearmonth' ? `${c.date.getUTCFullYear()}年${c.date.getUTCMonth() + 1}月` : `第${Math.round((c.date - day0) / DAY) + 1}天`;
       } else if (c.cat === 'org') {
         id = 'org:' + c.key; rep = orgCode.get(c.key);
       } else {
         id = (c.key || c.cat) === c.cat ? c.cat + ':' + orig : c.cat + ':' + c.key;
       }
+      // 2.0：不產生人物／機構代號，也不保留日期、年齡或地址片段。
+      // 所有被判定為敏感的實體統一直接遮蔽。
+      rep = '【已遮蔽】';
       let en = entities.get(id);
       if (!en) {
         en = Object.assign({ id, cat, label: (CAT_INFO[cat] || {}).label || cat, color: (CAT_INFO[cat] || {}).color || 'custom', original: orig, rep, conf, count: 0, why: c.why || '', variants: new Set() }, extra);
