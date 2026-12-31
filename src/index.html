@@ -92,7 +92,7 @@
           <form class="addrow" id="addForm" autocomplete="off">
             <input type="text" id="addText" placeholder="例如：王小明、七堵長青會" aria-label="要遮蔽的字">
             <select id="addKind" aria-label="類型"><option value="個案">個案</option><option value="家屬">家屬</option><option value="人員">工作人員（照服員、社工、治療師）</option><option value="看護">看護（外籍或自聘）</option><option value="關係人">其他相關人（鄰居、朋友、志工）</option><option value="custom">其他字詞（地名、機構）</option></select>
-            <input type="text" id="addRep" placeholder="替換成（選填，不填＝自動代號）" aria-label="替換成">
+            
             <button class="btn primary" type="submit">加入</button>
           </form>
           <p class="note">也可以直接在左邊<b>用滑鼠選取文字</b>來加入。全文相同的字都會一起處理。</p>
@@ -104,17 +104,15 @@
           <label>本案人名清單 <span class="hint">系統沒抓到的人名，一行一位，可加角色：王小明 個案／李美華 家屬／張阿姨 關係人</span></label>
           <textarea id="sNames"></textarea>
           <div class="sstat" id="stNames" aria-live="polite"></div>
-          <label>其他要遮蔽的詞 <span class="hint">一行一個，用「=」指定換成什麼：臺大醫院=某醫學中心、七堵長青會=某社區據點</span></label>
+          <label>其他要遮蔽的詞 <span class="hint">一行一個，輸出一律替換為【已遮蔽】</span></label>
           <textarea id="sCustom"></textarea>
           <div class="sstat" id="stCustom" aria-live="polite"></div>
-          <label>不要遮蔽的詞 <span class="hint">被誤判的字詞，一行一個</span></label>
-          <textarea id="sAllow"></textarea>
-          <div class="sstat" id="stAllow" aria-live="polite"></div>
+          <p class="note">安全原則：2.0 不提供「不遮蔽」白名單，避免敏感資料因設定而保留。</p>
           <div class="grid2">
-            <div><label>出生日期改成</label><select id="sAge"><option value="5">5 歲一級</option><option value="10">10 歲一級</option></select></div>
-            <div><label>年齡基準日</label><input type="date" id="sRef"></div>
-            <div><label>服務日期改成</label><select id="sDate"><option value="relative">第 N 天</option><option value="yearmonth">只留年月</option><option value="keep">不處理</option></select></div>
-            <div><label>地址保留到</label><select id="sAddr"><option value="district">縣市＋鄉鎮區</option><option value="city">只留縣市</option><option value="none">全部移除</option></select></div>
+            <div><label>出生日期</label><p class="note">完整遮蔽</p><select id="sAge" class="hidden"><option value="5">5 歲一級</option></select></div>
+            <div><label>年齡基準日</label><input type="date" id="sRef" class="hidden"></div>
+            <div><label>服務日期</label><p class="note">完整遮蔽</p><select id="sDate" class="hidden"><option value="relative">第 N 天</option></select></div>
+            <div><label>地址</label><p class="note">完整遮蔽</p><select id="sAddr" class="hidden"><option value="none">全部移除</option></select></div>
           </div>
           <label>文件中的圖片（Word／Excel）</label>
           <select id="sImg"><option value="gray">換成灰色方塊（建議）</option><option value="keep">保留原圖</option></select>
